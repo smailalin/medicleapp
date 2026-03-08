@@ -1,0 +1,12 @@
+// 原生定义变量
+:root {
+  --color-primary: #fff;
+  --color-secondary: #000;
+}
+
+// 覆盖vant组件变量
+// 两个:root可以覆盖其他:root中的同名变量
+:root:root {
+  // 示例：
+  // --van-button-primary-color: green;
+}

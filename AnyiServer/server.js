@@ -1,0 +1,101 @@
+const express = require('express');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+const http = require('http');
+const path = require('path');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+
+require('dotenv').config();
+const { connectRedis } = require('./config/redis');
+
+// 初始化 socket.io
+const io = new Server(server, {
+  cors: {
+    origin: '*', // 生产环境请配置具体域名
+    methods: ['GET', 'POST']
+  }
+});
+
+require('dotenv').config();
+const port = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+
+
+// 将 uploads 目录设置为静态资源目录，使用 /uploads 前缀访问
+app.use('/uploads', express.static('uploads'));
+
+// 配置token解析中间件（express-jwt）并应用到全局路由；中间件内部使用 unless 排除了无需鉴权的接口
+const { authMiddleware } = require('./middleware/auth');
+app.use(authMiddleware);  // 再进行认证
+
+const userRouter = require('./routes/user');
+app.use('/users', userRouter);
+
+const articleRouter = require('./routes/article');
+app.use('/article', articleRouter);
+
+const consultationRouter = require('./routes/consultation');
+app.use('/consultation', consultationRouter);
+
+const addressRouter = require('./routes/address');
+app.use('/address', addressRouter);
+
+const departmentRouter = require('./routes/department');
+app.use('/department',departmentRouter);
+
+const doctorRouter = require('./routes/doctor');
+app.use('/doctor',doctorRouter)
+
+const payRouter = require('./routes/pay')
+app.use('/pay',payRouter)
+
+const roomRouter = require('./routes/room')
+app.use('/room',roomRouter)
+
+const errorHandler = require('./middleware/errorHandler');
+app.use(errorHandler);
+
+const aiRouter = require('./routes/ai');
+app.use('/ai',aiRouter)
+
+const medicinesRouter = require('./routes/medicines');
+app.use('/medicines',medicinesRouter)
+
+const drugorderRouter = require('./routes/drugorder');
+app.use('/drugorder',drugorderRouter)
+
+
+const getorderRouter = require('./routes/order');
+app.use('/api',getorderRouter)
+
+const mokepayRouter = require('./routes/mokepay');
+app.use('/mokepay',mokepayRouter)
+
+const adminRouter = require('./mgrouter/admin');
+app.use('/admin', adminRouter);
+
+const dashboardRouter = require('./mgrouter/dashboard');
+app.use('/admin/dashboard', dashboardRouter);
+
+const customerServiceRouter = require('./mgrouter/customerService');
+app.use('/admin/customer-service', customerServiceRouter);
+
+// 初始化 WebSocket 处理
+const initializeSocketHandler = require('./utils/socketHandler');
+initializeSocketHandler(io);
+
+// 初始化 Redis 连接
+connectRedis();
+
+// 使用 HTTP server 监听而非 Express app
+server.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+  console.log(`WebSocket server is ready`);
+});
