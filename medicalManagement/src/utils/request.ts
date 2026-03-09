@@ -30,10 +30,9 @@ service.interceptors.request.use(
 )
 
 service.interceptors.response.use(
-  (response: AxiosResponse<ApiResponse>) => {
+  (response: AxiosResponse<ApiResponse>): any => {
     const { data } = response
 
-    // For file downloads or non-standard responses, return raw payload directly.
     if (response.config.responseType === 'blob' || response.config.responseType === 'arraybuffer') {
       return data
     }
@@ -80,8 +79,10 @@ service.interceptors.response.use(
   },
 )
 
-export const request = <T = unknown>(config: AxiosRequestConfig) => {
+export const request = <T = unknown>(config: AxiosRequestConfig): Promise<T> => {
   return service.request<unknown, T>(config)
 }
 
-export default service
+export { service }
+
+export default request

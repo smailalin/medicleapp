@@ -54,6 +54,7 @@ const handleSelect = (path: string) => {
             <span>医药资源</span>
           </template>
           <el-menu-item index="/admin/medicine/center">药品信息与库存管理</el-menu-item>
+          <el-menu-item index="/admin/medicine/stock-flow">药品出库与入库</el-menu-item>
         </el-sub-menu>
 
         <el-sub-menu index="system-settings">
@@ -71,7 +72,7 @@ const handleSelect = (path: string) => {
       </el-menu>
     </el-aside>
 
-    <el-container>
+    <el-container class="admin-content">
       <el-header class="admin-header">
         <div class="header-title">Medical-Health App 管理后台</div>
         <div class="header-user">
@@ -89,11 +90,19 @@ const handleSelect = (path: string) => {
 <style scoped>
 .admin-layout {
   min-height: 100vh;
+  background: #f5f7fa;
 }
 
 .admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 240px !important;
   background: #0f1e35;
   color: #fff;
+  overflow-y: auto;
+  z-index: 1000;
 }
 
 .brand {
@@ -115,6 +124,16 @@ const handleSelect = (path: string) => {
 
 .sidebar-menu {
   border-right: none;
+  min-height: calc(100vh - 84px);
+}
+
+.admin-content {
+  margin-left: 240px;
+  width: calc(100% - 240px);
+  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .admin-header {
@@ -123,6 +142,7 @@ const handleSelect = (path: string) => {
   justify-content: space-between;
   background: #fff;
   border-bottom: 1px solid #e4e7ed;
+  flex-shrink: 0;
 }
 
 .header-title {
@@ -139,7 +159,36 @@ const handleSelect = (path: string) => {
 }
 
 .admin-main {
+  flex: 1;
+  overflow-y: auto;
   background: #f5f7fa;
   padding: 20px;
+}
+
+@media (max-width: 992px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    position: static;
+    width: 100% !important;
+    height: auto;
+  }
+
+  .sidebar-menu {
+    min-height: 0;
+  }
+
+  .admin-content {
+    margin-left: 0;
+    width: 100%;
+    min-height: auto;
+    height: auto;
+  }
+
+  .admin-main {
+    overflow: visible;
+  }
 }
 </style>

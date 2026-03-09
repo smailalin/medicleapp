@@ -28,6 +28,11 @@ const router = createRouter({
           component: () => import('@/views/admin/MedicineCenterView.vue'),
         },
         {
+          path: 'medicine/stock-flow',
+          name: 'medicineStockFlow',
+          component: () => import('@/views/admin/MedicineStockFlowView.vue'),
+        },
+        {
           path: 'system/roles',
           name: 'roleManagement',
           component: () => import('@/views/admin/RoleManagementView.vue'),

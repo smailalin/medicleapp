@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS `medicine_stock_records` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `medicine_id` int NOT NULL COMMENT '药品ID',
+  `change_type` enum('IN','OUT') NOT NULL COMMENT '变更类型：IN 入库，OUT 出库',
+  `change_quantity` int NOT NULL COMMENT '变更数量',
+  `before_stock` int NOT NULL COMMENT '变更前库存',
+  `after_stock` int NOT NULL COMMENT '变更后库存',
+  `source_type` enum('manual','purchase','return','dispense','damage','adjustment') NOT NULL DEFAULT 'manual' COMMENT '来源类型',
+  `biz_no` varchar(64) DEFAULT NULL COMMENT '业务单号',
+  `remark` varchar(255) DEFAULT NULL COMMENT '备注',
+  `operator_admin_id` int DEFAULT NULL COMMENT '操作管理员ID',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_medicine_id` (`medicine_id`),
+  KEY `idx_change_type` (`change_type`),
+  KEY `idx_created_at` (`created_at`),
+  KEY `idx_operator_admin_id` (`operator_admin_id`),
+  CONSTRAINT `fk_medicine_stock_records_medicine` FOREIGN KEY (`medicine_id`) REFERENCES `medicines` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_medicine_stock_records_admin` FOREIGN KEY (`operator_admin_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='药品出入库流水表';

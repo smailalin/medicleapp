@@ -1,7 +1,7 @@
 <template>
   <div class="health-center-page">
     <cp-nav-bar title="健康中心" />
-    <!-- 1. 顶部搜索栏 -->
+
     <div class="search-box">
       <van-search
         v-model="searchValue"
@@ -11,15 +11,12 @@
       />
     </div>
 
-    <!-- 2. 分类标签栏 -->
     <van-tabs v-model:active="activeTab" shrink sticky color="#16C2A3" title-active-color="#16C2A3">
-      <van-tab v-for="tab in tabs" :key="tab.id" :title="tab.name" :name="tab.id"> </van-tab>
+      <van-tab v-for="tab in tabs" :key="tab.id" :title="tab.name" :name="tab.id" />
     </van-tabs>
 
-    <!-- 复用文章列表项组件 -->
     <ArticleItem />
 
-    <!-- 悬浮加号按钮 -->
     <div class="publish-btn" @click="$router.push('/doctor/publishArticle')">
       <van-icon name="plus" />
     </div>
@@ -27,24 +24,52 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import ArticleItem from '@/views/Article/ArticleItem.vue'
+import { getcategories } from '@/api/article'
+import { useArticleStore } from '@/stores'
 
-// 搜索关键词
+type TabItem = {
+  id: number
+  name: string
+}
+
+const articleStore = useArticleStore()
 const searchValue = ref('')
-
-// 当前激活的标签
 const activeTab = ref(0)
-
-// 模拟标签数据
-const tabs = [
+const tabs = ref<TabItem[]>([
   { id: 0, name: '全部' },
   { id: 1, name: '疾病预防' },
   { id: 2, name: '健康饮食' },
   { id: 3, name: '运动健身' },
   { id: 4, name: '心理健康' },
   { id: 5, name: '母婴护理' },
-]
+])
+
+const loadCategories = async () => {
+  try {
+    const res = await getcategories()
+    if (res.code === 200 && Array.isArray(res.data) && res.data.length) {
+      tabs.value = [{ id: 0, name: '全部' }, ...res.data.map((item: any) => ({ id: item.id, name: item.name }))]
+    }
+  } catch (error) {
+    console.error('加载分类失败:', error)
+  }
+}
+
+watch(
+  activeTab,
+  async (tabId) => {
+    const typeId = Number(tabId)
+    articleStore.setCategory(typeId > 0 ? typeId : null)
+    await articleStore.loadMore()
+  },
+  { immediate: true },
+)
+
+onMounted(async () => {
+  await loadCategories()
+})
 </script>
 
 <style scoped lang="less">
@@ -61,10 +86,12 @@ const tabs = [
   :deep(.van-tabs__nav) {
     background-color: #f6f7f9;
   }
+
   :deep(.van-tab) {
     padding: 0 15px;
     color: #999;
   }
+
   :deep(.van-tab--active) {
     font-weight: 500;
   }

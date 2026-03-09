@@ -23,7 +23,7 @@ export interface TicketMessage {
 }
 
 /**
- * 获取待处理工单列表
+ * 获取客服工单列表（包含已结束会话）
  */
 export const getWaitingTicketsApi = () => {
   return request<Ticket[]>({

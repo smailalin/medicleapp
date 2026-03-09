@@ -11,10 +11,10 @@ const server = http.createServer(app);
 require('dotenv').config();
 const { connectRedis } = require('./config/redis');
 
-// 初始化 socket.io
+// 鍒濆鍖?socket.io
 const io = new Server(server, {
   cors: {
-    origin: '*', // 生产环境请配置具体域名
+    origin: '*', // 鐢熶骇鐜璇烽厤缃叿浣撳煙鍚?
     methods: ['GET', 'POST']
   }
 });
@@ -28,12 +28,12 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 
 
-// 将 uploads 目录设置为静态资源目录，使用 /uploads 前缀访问
+// 灏?uploads 鐩綍璁剧疆涓洪潤鎬佽祫婧愮洰褰曪紝浣跨敤 /uploads 鍓嶇紑璁块棶
 app.use('/uploads', express.static('uploads'));
 
-// 配置token解析中间件（express-jwt）并应用到全局路由；中间件内部使用 unless 排除了无需鉴权的接口
+// 閰嶇疆token瑙ｆ瀽涓棿浠讹紙express-jwt锛夊苟搴旂敤鍒板叏灞€璺敱锛涗腑闂翠欢鍐呴儴浣跨敤 unless 鎺掗櫎浜嗘棤闇€閴存潈鐨勬帴鍙?
 const { authMiddleware } = require('./middleware/auth');
-app.use(authMiddleware);  // 再进行认证
+app.use(authMiddleware);  // 鍐嶈繘琛岃璇?
 
 const userRouter = require('./routes/user');
 app.use('/users', userRouter);
@@ -87,14 +87,20 @@ app.use('/admin/dashboard', dashboardRouter);
 const customerServiceRouter = require('./mgrouter/customerService');
 app.use('/admin/customer-service', customerServiceRouter);
 
-// 初始化 WebSocket 处理
+const medicineStockRouter = require('./mgrouter/medicineStock');
+app.use('/admin/medicine-stock', medicineStockRouter);
+
+const medicineCenterRouter = require('./mgrouter/medicineCenter');
+app.use('/admin/medicine-center', medicineCenterRouter);
+
+// 鍒濆鍖?WebSocket 澶勭悊
 const initializeSocketHandler = require('./utils/socketHandler');
 initializeSocketHandler(io);
 
-// 初始化 Redis 连接
+// 鍒濆鍖?Redis 杩炴帴
 connectRedis();
 
-// 使用 HTTP server 监听而非 Express app
+// 浣跨敤 HTTP server 鐩戝惉鑰岄潪 Express app
 server.listen(port, () => {
   console.log(`Server is running on port ${port}`);
   console.log(`WebSocket server is ready`);

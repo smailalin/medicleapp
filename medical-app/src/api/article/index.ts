@@ -1,11 +1,51 @@
 import request from '@/utils/request'
 
-// 获取所有文章（分页获取，需要传入page,和pageSize）
-export function getarticles(page: number, pageSize: number) {
+// 获取所有文章（分页，可选分类过滤）
+export function getarticles(page: number, pageSize: number, type_id?: number) {
+  const params: Record<string, number> = {
+    page,
+    pageSize,
+  }
+
+  if (typeof type_id === 'number' && type_id > 0) {
+    params.type_id = type_id
+  }
+
   return request({
     url: '/article/getarticles',
     method: 'get',
+    params,
+  })
+}
+
+// 获取分类列表
+export function getcategories() {
+  return request({
+    url: '/article/getcategories',
+    method: 'get',
+  })
+}
+
+// 按分类获取文章
+export function getarticlesByCategory(type_id: number, page: number, pageSize: number) {
+  return request({
+    url: '/article/getarticlesByCategory',
+    method: 'get',
     params: {
+      type_id,
+      page,
+      pageSize,
+    },
+  })
+}
+
+// 全局搜索文章（标题/内容/关键词）
+export function searcharticles(keyword: string, page = 1, pageSize = 10) {
+  return request({
+    url: '/article/searcharticles',
+    method: 'get',
+    params: {
+      keyword,
       page,
       pageSize,
     },
@@ -89,6 +129,7 @@ export function getfollowdoctorarticle(current: number, pageSize: number) {
     },
   })
 }
+
 // 发表文章
 export function addarticle(data: FormData) {
   return request({

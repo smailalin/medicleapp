@@ -12,6 +12,38 @@ export function getcode(email: string) {
   })
 }
 
+// 获取重置密码验证码（校验账号+邮箱）
+export function getresetcode(account: string, email: string) {
+  return request({
+    url: '/users/getresetcode',
+    method: 'post',
+    data: {
+      account,
+      email,
+    },
+  })
+}
+
+// 忘记密码-重置密码
+export function resetpassword(
+  account: string,
+  password: string,
+  email: string,
+  code: string,
+  salt: string,
+) {
+  return request({
+    url: '/users/resetpassword',
+    method: 'post',
+    data: {
+      account,
+      password,
+      email,
+      code,
+      salt,
+    },
+  })
+}
 // 用户注册
 export function register(
   account: string,
@@ -176,3 +208,4 @@ export function updateUserInfo(username: string) {
     },
   })
 }
+

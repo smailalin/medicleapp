@@ -23,7 +23,14 @@
             <div class="ticket-bottom">
               <div class="ticket-title-wrap">
                 <div class="ticket-title">
-                  <el-tag size="small" type="info" v-if="ticket.status === '处理中'" plain style="margin-right: 4px;">受理中</el-tag>
+                  <el-tag
+                    size="small"
+                    :type="getStatusTagType(ticket.status)"
+                    plain
+                    style="margin-right: 4px;"
+                  >
+                    {{ getStatusText(ticket.status) }}
+                  </el-tag>
                   {{ ticket.title }}
                 </div>
                 <div class="ticket-type">
@@ -63,7 +70,8 @@
           </div>
           <div class="actions">
             <el-button v-if="activeTicket.status === '待处理'" type="primary" size="small" @click="handleAccess">接入工单</el-button>
-            <el-button v-else type="success" size="small" plain disabled>正在受理</el-button>
+            <el-button v-else-if="activeTicket.status === '处理中'" type="success" size="small" plain disabled>正在受理</el-button>
+            <el-button v-else type="info" size="small" plain disabled>会话已结束</el-button>
           </div>
         </div>
 
@@ -100,7 +108,7 @@
         </div>
 
         <!-- 输入区域 -->
-        <div class="input-area" :class="{ disabled: activeTicket.status === '待处理' }">
+        <div class="input-area" :class="{ disabled: !canSendCurrentTicket }">
           <div class="toolbar">
             <el-popover
               placement="top-start"
@@ -150,12 +158,12 @@
             type="textarea"
             :rows="3"
             placeholder="请输入消息内容..."
-            :disabled="activeTicket.status === '待处理'"
+            :disabled="!canSendCurrentTicket"
             @keyup.enter.native="handleSend"
           />
           <div class="input-footer">
             <span class="tip">按 Enter 发送</span>
-            <el-button type="primary" :disabled="!inputText.trim() || activeTicket.status === '待处理'" @click="handleSend">发送</el-button>
+            <el-button type="primary" :disabled="!inputText.trim() || !canSendCurrentTicket" @click="handleSend">发送</el-button>
           </div>
         </div>
       </template>
@@ -172,10 +180,10 @@ import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { io, Socket } from 'socket.io-client'
-import { 
-  getWaitingTicketsApi, 
-  accessTicketApi, 
-  getTicketMessagesApi, 
+import {
+  getWaitingTicketsApi,
+  accessTicketApi,
+  getTicketMessagesApi,
   sendMessageApi,
   resolveTicketApi,
   type Ticket,
@@ -183,6 +191,11 @@ import {
 } from '@/api/modules/customerService'
 import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const STATUS_PENDING = '待处理'
+const STATUS_PROCESSING = '处理中'
+const STATUS_RESOLVED = '已解决'
+const STATUS_CLOSED = '已关闭'
 
 const userStore = useUserStore()
 const adminAvatar = computed(() => userStore.userInfo.avatar || '')
@@ -195,7 +208,9 @@ const messageLoading = ref(false)
 const inputText = ref('')
 const hasMore = ref(true)
 const offset = ref(0)
-const limit = 10
+const limit = 20
+
+const canSendCurrentTicket = computed(() => activeTicket.value?.status === STATUS_PROCESSING)
 
 const messageListRef = ref<HTMLElement | null>(null)
 const inputRef = ref<any>(null)
@@ -211,12 +226,12 @@ const addEmoji = (emoji: string) => {
     inputText.value += emoji
     return
   }
-  
+
   const start = input.selectionStart
   const end = input.selectionEnd
   const text = inputText.value
   inputText.value = text.substring(0, start) + emoji + text.substring(end)
-  
+
   nextTick(() => {
     input.focus()
     input.setSelectionRange(start + emoji.length, start + emoji.length)
@@ -227,7 +242,7 @@ const addEmoji = (emoji: string) => {
 const handleResolve = async (ticket?: Ticket) => {
   const target = ticket || activeTicket.value
   if (!target) return
-  
+
   try {
     await ElMessageBox.confirm(
       '确定要结束本次会话吗？结束会话后将无法再发送消息。',
@@ -238,21 +253,15 @@ const handleResolve = async (ticket?: Ticket) => {
         type: 'warning',
       }
     )
-    
+
     await resolveTicketApi(target.id)
-    ElMessage.success('会话已结束')
-    
-    // 从列表中移除
-    const index = waitingTickets.value.findIndex(t => t.id === target.id)
-    if (index > -1) {
-      waitingTickets.value.splice(index, 1)
+    target.status = STATUS_RESOLVED
+    if (activeTicket.value?.id === target.id) {
+      activeTicket.value.status = STATUS_RESOLVED
     }
 
-    // 如果结束的是当前正在聊天的，重置状态
-    if (activeTicket.value?.id === target.id) {
-      activeTicket.value = null
-      messages.value = []
-    }
+    ElMessage.success('会话已结束')
+    fetchWaitingTickets()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Resolve ticket error:', error)
@@ -261,13 +270,23 @@ const handleResolve = async (ticket?: Ticket) => {
   }
 }
 
-// 获取待接入工单
+// 获取工单列表（含已结束）
 const fetchWaitingTickets = async () => {
   loading.value = true
   try {
+    const currentActiveId = activeTicket.value?.id
     const data = await getWaitingTicketsApi()
-    if (data) {
-      waitingTickets.value = data as any
+
+    waitingTickets.value = (data || []) as any
+
+    if (currentActiveId) {
+      const latestActive = waitingTickets.value.find(ticket => ticket.id === currentActiveId)
+      if (latestActive) {
+        activeTicket.value = latestActive
+      } else if (activeTicket.value?.id === currentActiveId) {
+        activeTicket.value = null
+        messages.value = []
+      }
     }
   } catch (error) {
     console.error('Fetch tickets error:', error)
@@ -279,7 +298,7 @@ const fetchWaitingTickets = async () => {
 // 选择工单
 const selectTicket = async (ticket: Ticket) => {
   if (activeTicket.value?.id === ticket.id) return
-  
+
   // 离开旧房间
   if (activeTicket.value && socket) {
     socket.emit('leaveRoom', `ticket_${activeTicket.value.id}`)
@@ -289,13 +308,13 @@ const selectTicket = async (ticket: Ticket) => {
   messages.value = []
   offset.value = 0
   hasMore.value = true
-  
+
   // 加入新房间
   if (socket) {
     socket.emit('joinChat', `ticket_${ticket.id}`)
   }
 
-  // 加载初始消息 (10条)
+  // 加载初始消息 (20条)
   await loadMoreMessages()
   scrollToBottom()
 }
@@ -304,20 +323,20 @@ const selectTicket = async (ticket: Ticket) => {
 const handleAccess = async (ticket?: Ticket) => {
   const target = ticket || activeTicket.value
   if (!target) return
+
   try {
     await accessTicketApi(target.id)
     ElMessage.success('已接入工单')
-    
+
     // 更新本地状态
-    target.status = '处理中'
-    
+    target.status = STATUS_PROCESSING
+
     // 如果是侧边栏点击接入，顺便选中它
     if (ticket) {
       selectTicket(ticket)
     }
 
-    // 刷新列表（确保状态同步，或者直接依赖本地更新）
-    // fetchWaitingTickets() 
+    fetchWaitingTickets()
   } catch (error) {
     console.error('Access ticket error:', error)
   }
@@ -326,7 +345,7 @@ const handleAccess = async (ticket?: Ticket) => {
 // 加载更多消息
 const loadMoreMessages = async () => {
   if (!activeTicket.value || messageLoading.value) return
-  
+
   messageLoading.value = true
   try {
     const data = await getTicketMessagesApi({
@@ -334,18 +353,18 @@ const loadMoreMessages = async () => {
       offset: offset.value,
       limit
     }) as any
-    
+
     if (data) {
       if (data.length < limit) {
         hasMore.value = false
       }
-      
+
       // 记录当前高度以便滚动补偿
       const oldScrollHeight = messageListRef.value?.scrollHeight || 0
-      
+
       messages.value = [...data, ...messages.value]
       offset.value += data.length
-      
+
       // 如果是加载历史消息，需要保持滚动位置
       if (offset.value > limit) {
         await nextTick()
@@ -363,21 +382,19 @@ const loadMoreMessages = async () => {
 
 // 发送消息
 const handleSend = async () => {
-  if (!inputText.value.trim() || !activeTicket.value) return
-  
+  if (!inputText.value.trim() || !activeTicket.value || !canSendCurrentTicket.value) return
+
   const content = inputText.value.trim()
   inputText.value = ''
-  
+
   try {
     await sendMessageApi({
       ticketId: activeTicket.value.id,
       content
     })
-    // 增加一个临时的本地消息 (可选，也可以等 Socket 回调)
-    // 这里简单处理，等 Socket receiveTicketMessage 推送过来
   } catch (error) {
     ElMessage.error('消息发送失败')
-    inputText.value = content // 恢复输入
+    inputText.value = content
   }
 }
 
@@ -424,6 +441,21 @@ const initSocket = () => {
       scrollToBottom()
     }
   })
+
+  // 监听会话结束
+  socket.on('ticketResolved', (data: any) => {
+    const ticketId = Number(data?.ticketId)
+    if (!ticketId) return
+
+    const ticket = waitingTickets.value.find(item => item.id === ticketId)
+    if (ticket) {
+      ticket.status = STATUS_RESOLVED
+    }
+
+    if (activeTicket.value?.id === ticketId) {
+      activeTicket.value.status = STATUS_RESOLVED
+    }
+  })
 }
 
 const getTypeTag = (type: string) => {
@@ -434,6 +466,28 @@ const getTypeTag = (type: string) => {
     '建议': 'success'
   }
   return map[type] || ''
+}
+
+const getStatusTagType = (status: Ticket['status']) => {
+  const map: Record<Ticket['status'], string> = {
+    [STATUS_PENDING]: 'warning',
+    [STATUS_PROCESSING]: 'success',
+    [STATUS_RESOLVED]: 'info',
+    [STATUS_CLOSED]: 'danger',
+  }
+
+  return map[status] || 'info'
+}
+
+const getStatusText = (status: Ticket['status']) => {
+  const map: Record<Ticket['status'], string> = {
+    [STATUS_PENDING]: '待接入',
+    [STATUS_PROCESSING]: '受理中',
+    [STATUS_RESOLVED]: '已解决',
+    [STATUS_CLOSED]: '已关闭',
+  }
+
+  return map[status] || status
 }
 
 onMounted(() => {
@@ -776,3 +830,4 @@ onUnmounted(() => {
   border: 1px solid #444 !important;
 }
 </style>
+

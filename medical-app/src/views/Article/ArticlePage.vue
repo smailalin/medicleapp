@@ -1,6 +1,5 @@
 <template>
   <div class="article-page">
-    <!-- 1. 顶部搜索栏 -->
     <div class="search-box">
       <van-search
         v-model="searchValue"
@@ -10,64 +9,82 @@
       />
     </div>
 
-    <!-- 2. 分类标签栏 -->
     <van-tabs v-model:active="activeTab" shrink sticky color="#16C2A3" title-active-color="#16C2A3">
-      <van-tab v-for="tab in tabs" :key="tab.id" :title="tab.name" :name="tab.id"> </van-tab>
+      <van-tab v-for="tab in tabs" :key="tab.id" :title="tab.name" :name="tab.id" />
     </van-tabs>
-    <ArticleItem></ArticleItem>
+
+    <ArticleItem />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch, onMounted } from 'vue'
+import { onActivated, nextTick } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import ArticleItem from './ArticleItem.vue'
+import { getcategories } from '@/api/article'
+import { useArticleStore } from '@/stores'
 
-// 定义组件名称,用于 keep-alive 的 include 匹配
 defineOptions({
   name: 'ArticlePage',
 })
 
-import { onActivated, nextTick } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+type TabItem = {
+  id: number
+  name: string
+}
 
-// 记录滚动位置
-const scrollTop = ref(0)
-
-// 使用路由守卫，在跳转前一刻保存位置（比 onDeactivated 更准）
-onBeforeRouteLeave((to, from, next) => {
-  scrollTop.value =
-    window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop
-  console.log('路由离开，保存准确滚动位置:', scrollTop.value)
-  next()
-})
-
-onActivated(async () => {
-  // 等待 DOM 更新完毕
-  await nextTick()
-  console.log('进入 ArticlePage, 准备恢复位置:', scrollTop.value)
-  if (scrollTop.value > 0) {
-    window.scrollTo({
-      top: scrollTop.value,
-      behavior: 'instant', // 瞬间到位
-    })
-  }
-})
-
-// 搜索关键词
+const articleStore = useArticleStore()
 const searchValue = ref('')
-
-// 当前激活的标签
 const activeTab = ref(0)
-
-// 模拟标签数据
-const tabs = [
+const tabs = ref<TabItem[]>([
   { id: 0, name: '全部' },
   { id: 1, name: '疾病预防' },
   { id: 2, name: '健康饮食' },
   { id: 3, name: '运动健身' },
   { id: 4, name: '心理健康' },
   { id: 5, name: '母婴护理' },
-]
+])
+
+const scrollTop = ref(0)
+
+const loadCategories = async () => {
+  try {
+    const res = await getcategories()
+    if (res.code === 200 && Array.isArray(res.data) && res.data.length) {
+      tabs.value = [{ id: 0, name: '全部' }, ...res.data.map((item: any) => ({ id: item.id, name: item.name }))]
+    }
+  } catch (error) {
+    console.error('加载分类失败:', error)
+  }
+}
+
+watch(
+  activeTab,
+  async (tabId) => {
+    const typeId = Number(tabId)
+    articleStore.setCategory(typeId > 0 ? typeId : null)
+    await articleStore.loadMore()
+  },
+  { immediate: true },
+)
+
+onMounted(async () => {
+  await loadCategories()
+})
+
+onBeforeRouteLeave((to, from, next) => {
+  scrollTop.value =
+    window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop
+  next()
+})
+
+onActivated(async () => {
+  await nextTick()
+  if (scrollTop.value > 0) {
+    window.scrollTo({ top: scrollTop.value, behavior: 'instant' })
+  }
+})
 </script>
 
 <style scoped lang="less">
@@ -75,22 +92,25 @@ const tabs = [
   background-color: #f6f7f9;
   min-height: 100vh;
   margin-bottom: 50px;
+
   .search-box {
     padding: 0 10px;
     background-color: #fff;
   }
 
-  // 深度选择器修改 vant tab 样式以匹配设计图
   :deep(.van-tabs__nav) {
     background-color: #f6f7f9;
   }
+
   :deep(.van-tab) {
     padding: 0 15px;
     color: #999;
   }
+
   :deep(.van-tab--active) {
     font-weight: 500;
   }
+
   :deep(.van-tabs__line) {
     bottom: 20px;
   }
