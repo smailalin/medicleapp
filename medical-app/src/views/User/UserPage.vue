@@ -2,14 +2,14 @@
   <div class="user-header">
     <div class="user-info">
       <div class="user-avatar" @click="editUserInfo()">
-        <img :src="userinfo.avatar || '/images/user.jpg'" alt="" />
+        <img :src="userinfo.avatar || '/images/user.jpg'" alt="avatar" />
         <div class="user-name">
           <div class="user-name-text">{{ userinfo.account || '用户' }}</div>
           <div class="user-signature">
             <cp-svg name="user-edit" class="responsive-icon" />
           </div>
         </div>
-        <div class="edit" @click="editUserInfo()">编辑信息></div>
+        <div class="edit" @click.stop="editUserInfo()">编辑信息&gt;</div>
       </div>
       <div class="user-section">
         <van-row>
@@ -21,8 +21,8 @@
             <div class="num">{{ userinfo.follow_count || 0 }}</div>
             <div class="label">关注</div>
           </van-col>
-          <van-col span="8">
-            <div class="num">{{ userinfo.fans_count || 0 }}</div>
+          <van-col span="8" @click="$router.push('/user/collect')">
+            <div class="num">{{ userinfo.collect_count || 0 }}</div>
             <div class="label">收藏</div>
           </van-col>
         </van-row>
@@ -46,7 +46,7 @@
       </van-col>
       <van-col span="6">
         <cp-svg name="user-shipped" width="27px" height="27px"></cp-svg>
-        <div>代发货</div>
+        <div>待发货</div>
       </van-col>
       <van-col span="6">
         <cp-svg name="user-received" width="27px" height="27px"></cp-svg>
@@ -71,19 +71,16 @@
       <template #icon><cp-svg :name="`user-tool-0${i + 1}`" /></template>
     </van-cell>
   </div>
-  <div href="javascript:;" class="logout" @click="logout">退出登录</div>
-
-  <!-- 退出登录 -->
+  <div class="logout" @click="logout">退出登录</div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useUserStore } from '@/stores'
-import type { User } from '@/types/user'
 import { showConfirmDialog } from 'vant'
 import router from '@/router'
+import { useUserStore } from '@/stores'
+import type { User } from '@/types/user'
 
-// 定义组件名称,用于 keep-alive 的 include 匹配
 defineOptions({
   name: 'UserPage',
 })
@@ -91,7 +88,6 @@ defineOptions({
 const userStore = useUserStore()
 const userinfo = computed<User>(() => (userStore.userInfo || {}) as User)
 
-// 初始化快捷工具
 const tools = [
   { label: '我的问诊', path: '/user/consult' },
   { label: '我的处方', path: '/' },
@@ -103,20 +99,16 @@ const tools = [
 
 function logout() {
   showConfirmDialog({
-    title: '是否退出登入',
+    title: '是否退出登录?',
   })
     .then(() => {
-      // on confirm
       userStore.delUser()
       router.push('/login')
     })
-    .catch(() => {
-      // on cancel
-    })
+    .catch(() => {})
 }
 
 function editUserInfo() {
-  console.log('11')
   router.push('/user/detail')
 }
 </script>
@@ -240,7 +232,7 @@ function editUserInfo() {
             color: white;
             font-size: 12px;
             margin-right: 8px;
-            margin-top: -2px; /* 调整这个值可以让图标往上移动 */
+            margin-top: -2px;
           }
         }
         .hospital {

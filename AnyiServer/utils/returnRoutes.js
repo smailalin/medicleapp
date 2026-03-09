@@ -76,12 +76,12 @@ exports.userRouter = () => {
       },
     },
     {
-        path: '/user/changedetail',
-        name: 'changedetail',
+      path: '/user/changedetail',
+      name: 'changedetail',
     },
     {
-        path: '/user/consult',
-        name: 'userconsult'
+      path: '/user/consult',
+      name: 'userconsult',
     },
     {
       path: '/consult',
@@ -97,8 +97,8 @@ exports.userRouter = () => {
           path: 'drug',
         },
         {
-          path:'prescribe',
-        }
+          path: 'prescribe',
+        },
       ],
     },
     {
@@ -112,10 +112,6 @@ exports.userRouter = () => {
     {
       path: '/user/detail',
       name: 'userDetail',
-    },
-    {
-      path: '/user/changedetail',
-      name: 'changedetail',
     },
     {
       path: '/knowledgeCardDetail',
@@ -149,7 +145,7 @@ exports.userRouter = () => {
       path: '/prescriberoom',
       name: 'prescriberoom',
       meta: {
-        title: '开药',
+        title: '问诊室开药',
       },
     },
     {
@@ -218,67 +214,81 @@ exports.userRouter = () => {
       },
     },
     {
+      path: '/user/like',
+      name: 'like',
+      meta: {
+        title: '我的喜欢',
+      },
+    },
+    {
+      path: '/user/collect',
+      name: 'collect',
+      meta: {
+        title: '我的收藏',
+      },
+    },
+    {
       path: '/user/customer-service',
       name: 'customerService',
       meta: {
         title: '官方客服',
       },
-    }
+    },
   ]
 }
 
 exports.doctorRouter = () => {
   return [
     {
-    path: '/doctor',
-    name: 'doctor',
-    meta: {
-      title: '医生',
-    },
-    children: [
-      {
-        path: 'doctorMain',
-        name: 'doctorMain',
-        meta: {
-          title: '医生工作台',
-        },
+      path: '/doctor',
+      name: 'doctor',
+      meta: {
+        title: '医生',
       },
-      {
-        path: 'waitingList',
-        name: 'waitingList',
-        meta: {
-          title: '待接诊列表',
+      children: [
+        {
+          path: 'doctorMain',
+          name: 'doctorMain',
+          meta: {
+            title: '医生工作台',
+          },
         },
-      },
-      {
-        path: 'messageList',
-        name: 'messageList',
-        meta: {
-          title: '我的接诊列表',
+        {
+          path: 'waitingList',
+          name: 'waitingList',
+          meta: {
+            title: '待接诊列表',
+          },
         },
-      },
-      {
-        path: 'messageDetail',
-        name: 'messageDetail',
-        meta: {
-          title: '接诊详情',
+        {
+          path: 'messageList',
+          name: 'messageList',
+          meta: {
+            title: '我的接诊列表',
+          },
         },
-      },
-      {
-        path: 'myPage',
-        name: 'myPage',
-        meta: {
-          title: '我的页面',
+        {
+          path: 'messageDetail',
+          name: 'messageDetail',
+          meta: {
+            title: '接诊详情',
+          },
         },
-      },
-      {
-        path: 'healthCenter',
-        name: 'healthCenter',
-        meta: {
-          title: '健康中心',
+        {
+          path: 'myPage',
+          name: 'myPage',
+          meta: {
+            title: '我的页面',
+          },
         },
-      },
-    ],
+        {
+          path: 'healthCenter',
+          name: 'healthCenter',
+          meta: {
+            title: '健康中心',
+          },
+        },
+      ],
     },
     {
       path: '/user/follow',
@@ -288,12 +298,19 @@ exports.doctorRouter = () => {
       },
     },
     {
+      path: '/user/like',
+      name: 'like',
+      meta: {
+        title: '我的喜欢',
+      },
+    },
+    {
       path: '/article/detail',
       name: 'articleDetail',
     },
     {
       path: '/doctor/detail/:id',
       name: 'doctorDetail',
-    }
+    },
   ]
 }

@@ -69,11 +69,27 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ],
   },
   {
+    path: '/user/like',
+    name: 'like',
+    component: () => import('@/views/User/LikePage.vue'),
+    meta: {
+      title: '我的喜欢',
+    },
+  },
+  {
     path: '/user/follow',
     name: 'follow',
     component: () => import('@/views/User/FollowPage.vue'),
     meta: {
       title: '我的关注',
+    },
+  },
+  {
+    path: '/user/collect',
+    name: 'collect',
+    component: () => import('@/views/User/CollectPage.vue'),
+    meta: {
+      title: '我的收藏',
     },
   },
   {
@@ -155,13 +171,17 @@ export const asyncRoutes: RouteRecordRaw[] = [
     path: '/doctor/detail/:id',
     name: 'doctorDetail',
     component: () => import('@/views/User/DoctorDetail.vue'),
-    meta: { title: '医生详情' },
+    meta: {
+      title: '医生详情',
+    },
   },
   {
     path: '/user/bmi',
     name: 'bmiTest',
     component: () => import('@/views/User/BMITest.vue'),
-    meta: { title: '健康测试' },
+    meta: {
+      title: '健康测试',
+    },
   },
   {
     path: '/user/detail',
@@ -267,7 +287,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         name: 'myPage',
         component: () => import('@/viewsdoctor/myPage.vue'),
         meta: {
-          title: '我的',
+          title: '我的页面',
         },
       },
       {
@@ -291,7 +311,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         name: 'doctorUserDetail',
         component: () => import('@/viewsdoctor/User/DoctorDetail.vue'),
         meta: {
-          title: '个人信息',
+          title: '编辑信息',
         },
       },
     ],

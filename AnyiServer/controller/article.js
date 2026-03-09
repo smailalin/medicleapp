@@ -343,7 +343,14 @@ exports.getarticleDetail = async (req, res) => {
             WHERE al.article_id = a.id AND al.user_id = ?
           ) THEN 1
           ELSE 0
-        END AS is_liked
+        END AS is_liked,
+        CASE
+          WHEN ? IS NOT NULL AND EXISTS (
+            SELECT 1 FROM article_collect ac
+            WHERE ac.article_id = a.id AND ac.user_id = ?
+          ) THEN 1
+          ELSE 0
+        END AS is_collected
       FROM articles a
       LEFT JOIN articles_image ai ON ai.article_id = a.id
       LEFT JOIN users u ON a.user_id = u.user_id
@@ -351,6 +358,8 @@ exports.getarticleDetail = async (req, res) => {
     `;
 
     const [rows] = await pool.query(sql, [
+      currentUserId,
+      currentUserId,
       currentUserId,
       currentUserId,
       currentUserId,
@@ -374,6 +383,7 @@ exports.getarticleDetail = async (req, res) => {
     }
 
     rows[0].is_liked = Boolean(rows[0].is_liked);
+    rows[0].is_collected = Boolean(rows[0].is_collected);
     rows[0].is_followed = Boolean(rows[0].is_followed);
 
     res.send({ code: 200, message: 'Get article detail success', data: rows[0] });
@@ -382,7 +392,6 @@ exports.getarticleDetail = async (req, res) => {
     res.send({ code: 500, message: 'Get article detail failed' });
   }
 };
-
 exports.getarticleComment = async (req, res) => {
   const { id, comment, commentSize } = req.query;
 
@@ -518,6 +527,82 @@ exports.getarticlelike = async (req, res) => {
   }
 };
 
+exports.articlecollect = async (req, res) => {
+  const { user_id } = req.auth;
+  const { article_id } = req.body;
+
+  try {
+    const getCollectSql =
+      'SELECT user_id, article_id FROM article_collect WHERE user_id = ? AND article_id = ?';
+    const [row] = await pool.query(getCollectSql, [user_id, article_id]);
+
+    if (row.length > 0) {
+      const deleteSql = 'DELETE FROM article_collect WHERE user_id = ? AND article_id = ?';
+      await pool.query(deleteSql, [user_id, article_id]);
+
+      return res.send({ code: 200, message: 'Uncollect success' });
+    }
+
+    const insertSql = 'INSERT INTO article_collect (user_id, article_id) VALUE (?, ?)';
+    await pool.query(insertSql, [user_id, article_id]);
+
+    res.send({ code: 200, message: 'Collect success' });
+  } catch (err) {
+    console.log(err);
+    res.send({ code: 500, message: 'Collect failed' });
+  }
+};
+
+exports.getarticlecollect = async (req, res) => {
+  const { user_id } = req.auth;
+
+  try {
+    const sql = `
+      SELECT
+        a.id,
+        a.user_id AS author_user_id,
+        a.title,
+        a.content,
+        a.keyword,
+        a.type_id,
+        a.view_count,
+        a.like_count,
+        a.commont_count,
+        DATE_FORMAT(a.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
+        u.username,
+        u.avatar,
+        GROUP_CONCAT(ai.url SEPARATOR '|||') AS image_urls
+      FROM article_collect ac
+      JOIN articles a ON ac.article_id = a.id
+      LEFT JOIN users u ON a.user_id = u.user_id
+      LEFT JOIN articles_image ai ON ai.article_id = a.id
+      WHERE ac.user_id = ?
+      GROUP BY a.id
+      ORDER BY MAX(ac.created_at) DESC
+    `;
+
+    const [rows] = await pool.query(sql, [user_id]);
+
+    rows.forEach((row) => {
+      if (row.image_urls) {
+        const urls = row.image_urls.split('|||').filter((url) => url);
+        row.image_urls = urls.map((url) => joinImgPath(url.trim()));
+      } else {
+        row.image_urls = [];
+      }
+
+      if (row.avatar) {
+        row.avatar = joinImgPath(row.avatar);
+      }
+    });
+
+    res.send({ code: 200, message: 'Get collected articles success', data: rows });
+  } catch (err) {
+    console.error(err);
+    res.send({ code: 500, message: 'Get collected articles failed' });
+  }
+};
+
 exports.getfollowdoctorarticle = async (req, res) => {
   const { user_id } = req.auth;
   const current = parseInt(req.query.current, 10) || 1;
@@ -565,3 +650,4 @@ exports.getfollowdoctorarticle = async (req, res) => {
     });
   }
 };
+

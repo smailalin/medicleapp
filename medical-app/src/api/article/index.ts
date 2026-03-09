@@ -1,11 +1,7 @@
 import request from '@/utils/request'
 
-// 获取所有文章（分页，可选分类过滤）
 export function getarticles(page: number, pageSize: number, type_id?: number) {
-  const params: Record<string, number> = {
-    page,
-    pageSize,
-  }
+  const params: Record<string, number> = { page, pageSize }
 
   if (typeof type_id === 'number' && type_id > 0) {
     params.type_id = type_id
@@ -18,7 +14,6 @@ export function getarticles(page: number, pageSize: number, type_id?: number) {
   })
 }
 
-// 获取分类列表
 export function getcategories() {
   return request({
     url: '/article/getcategories',
@@ -26,7 +21,6 @@ export function getcategories() {
   })
 }
 
-// 按分类获取文章
 export function getarticlesByCategory(type_id: number, page: number, pageSize: number) {
   return request({
     url: '/article/getarticlesByCategory',
@@ -39,7 +33,6 @@ export function getarticlesByCategory(type_id: number, page: number, pageSize: n
   })
 }
 
-// 全局搜索文章（标题/内容/关键词）
 export function searcharticles(keyword: string, page = 1, pageSize = 10) {
   return request({
     url: '/article/searcharticles',
@@ -52,7 +45,6 @@ export function searcharticles(keyword: string, page = 1, pageSize = 10) {
   })
 }
 
-// 获取单个详情文章
 export function getarticleDetail(id: string) {
   return request({
     url: '/article/getarticleDetail',
@@ -63,7 +55,6 @@ export function getarticleDetail(id: string) {
   })
 }
 
-// 增加文章浏览量
 export function addview(id: string) {
   return request({
     url: '/article/addview',
@@ -74,7 +65,6 @@ export function addview(id: string) {
   })
 }
 
-// 获取文章评论
 export function getarticleComment(id: string, comment: number, commentSize: number) {
   return request({
     url: '/article/getarticleComment',
@@ -87,7 +77,6 @@ export function getarticleComment(id: string, comment: number, commentSize: numb
   })
 }
 
-// 发表评论
 export function addarticleComment(article_id: string, content: string) {
   return request({
     url: '/article/addarticleComment',
@@ -99,7 +88,6 @@ export function addarticleComment(article_id: string, content: string) {
   })
 }
 
-// 喜欢文章
 export function addlike(article_id: string) {
   return request({
     url: '/article/articlelike',
@@ -110,7 +98,6 @@ export function addlike(article_id: string) {
   })
 }
 
-// 获取喜欢的文章
 export function getlikearticle() {
   return request({
     url: '/article/getarticlelike',
@@ -118,7 +105,23 @@ export function getlikearticle() {
   })
 }
 
-// 获取已关注医生的文章
+export function addcollectarticle(article_id: string) {
+  return request({
+    url: '/article/articlecollect',
+    method: 'post',
+    data: {
+      article_id,
+    },
+  })
+}
+
+export function getcollectarticle() {
+  return request({
+    url: '/article/getarticlecollect',
+    method: 'get',
+  })
+}
+
 export function getfollowdoctorarticle(current: number, pageSize: number) {
   return request({
     url: '/article/getfollowdoctorarticle',
@@ -130,7 +133,6 @@ export function getfollowdoctorarticle(current: number, pageSize: number) {
   })
 }
 
-// 发表文章
 export function addarticle(data: FormData) {
   return request({
     url: '/article/addarticle',
