@@ -1,28 +1,27 @@
 <template>
   <div class="knowledge-card van-hairline--bottom">
     <div class="head" @click="$router.push(`/doctor/detail/${data.user_id}`)">
-      <van-image
-        round
-        class="avatar"
-        :src="`http://127.0.0.1:3000/images/${data.avatar}`"
-      ></van-image>
+      <van-image round class="avatar" :src="resolveUploadUrl(data.avatar)"></van-image>
       <div class="info">
-        <p class="name">{{ data.doctor }}</p>
+        <p class="name van-ellipsis">{{ data.doctor }}</p>
         <p class="dep van-ellipsis">{{ data.doctor_title }}</p>
       </div>
-      <van-button class="btn" size="small" round> + 关注 </van-button>
+      <van-button v-if="data.is_followed" plain size="mini" round type="primary">已关注</van-button>
+      <van-button v-else plain size="mini" round type="primary">+ 关注</van-button>
     </div>
     <div class="body">
-      <h3 class="title van-ellipsis">{{ data.title }}</h3>
+      <h3 class="title van-ellipsis-2">{{ data.title }}</h3>
       <p class="tag">
         <span>{{ data.keyword }}</span>
       </p>
-      <p class="intro van-multi-ellipsis--l2" @click="goknowledgeCardDetail(data)">
-        {{ data.content }}
-      </p>
-      <div class="imgs" :class="{ large: 1 === 1 }">
-        <van-image fit="cover" src="https://fastly.jsdelivr.net/npm/@vant/assets/cat.jpeg" />
-        <van-image fit="cover" src="https://fastly.jsdelivr.net/npm/@vant/assets/cat.jpeg" />
+      <p class="intro van-ellipsis-2" @click="goknowledgeCardDetail(data)" v-html="data.content"></p>
+      <div class="imgs" v-if="data.image_urls && data.image_urls.length" :class="{ large: data.image_urls.length === 1 }">
+        <van-image
+          v-for="(url, index) in data.image_urls.slice(0, 3)"
+          :key="index"
+          fit="cover"
+          :src="resolveUploadUrl(url)"
+        />
       </div>
       <p class="logs">
         <span>{{ data.like_count }} 收藏</span>
@@ -33,6 +32,7 @@
 </template>
 <script setup lang="ts">
 import router from '@/router'
+import { resolveUploadUrl } from '@/utils/asset'
 defineProps<{ data: any }>()
 
 function goknowledgeCardDetail(data: any) {
@@ -50,11 +50,9 @@ function goknowledgeCardDetail(data: any) {
       keyword: data.keyword,
       like_count: data.like_count,
       comment_count: data.comment_count,
+      image_urls: JSON.stringify(data.image_urls || []),
     },
   })
-
-  // 方法2: 如果数据量大或者复杂，可以考虑只传递ID，然后在详情页重新获取数据
-  // router.push(`/knowledgeCardDetail/${data.id}`)
 }
 </script>
 <style lang="less" scoped>

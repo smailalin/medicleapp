@@ -7,7 +7,7 @@
         <van-image
           round
           class="avatar"
-          :src="`http://127.0.0.1:3000/images/${queryData.avatar}`"
+          :src="resolveUploadUrl(queryData.avatar)"
         ></van-image>
         <div class="info">
           <p class="name">{{ queryData.doctor }}</p>
@@ -15,14 +15,18 @@
         </div>
       </div>
       <div class="detail-content">
-        <p>{{ queryData.content }}</p>
+        <p v-html="queryData.content"></p>
       </div>
       <div class="tags">
         <van-tag type="primary">{{ queryData.keyword }}</van-tag>
       </div>
-      <div class="imgs" :class="{ large: 1 === 1 }">
-        <van-image fit="cover" src="https://fastly.jsdelivr.net/npm/@vant/assets/cat.jpeg" />
-        <van-image fit="cover" src="https://fastly.jsdelivr.net/npm/@vant/assets/cat.jpeg" />
+      <div class="imgs" v-if="imageUrls.length" :class="{ large: imageUrls.length === 1 }">
+        <van-image
+          v-for="(url, index) in imageUrls"
+          :key="index"
+          fit="cover"
+          :src="resolveUploadUrl(url)"
+        />
       </div>
       <div class="stats">
         <span>{{ queryData.like_count || 0 }} 收藏</span>
@@ -34,7 +38,9 @@
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { computed } from 'vue'
 import cpNavBar from '@/components/cp-nav-bar.vue'
+import { resolveUploadUrl } from '@/utils/asset'
 
 interface QueryData {
   id?: string
@@ -46,10 +52,19 @@ interface QueryData {
   keyword?: string
   like_count?: string
   comment_count?: string
+  image_urls?: string
 }
 
 const route = useRoute()
 const queryData = route.query as QueryData
+
+const imageUrls = computed(() => {
+  try {
+    return JSON.parse(queryData.image_urls || '[]')
+  } catch (e) {
+    return []
+  }
+})
 
 console.log('接收到的数据:', queryData)
 </script>

@@ -611,7 +611,7 @@ exports.getfollowdoctorarticle = async (req, res) => {
 
   try {
     const articleSql = `
-      SELECT a.*, u.username, u.avatar
+      SELECT a.*, u.username, u.avatar, u.title as doctor_title, u.hospital_name
       FROM articles a
       JOIN user_follow uf ON a.user_id = uf.followed_id
       JOIN users u ON a.user_id = u.user_id
@@ -630,7 +630,8 @@ exports.getfollowdoctorarticle = async (req, res) => {
 
         const imgSql = 'SELECT url FROM articles_image WHERE article_id = ?';
         const [images] = await pool.query(imgSql, [item.id]);
-        item.images = images.map((img) => joinImgPath(img.url));
+        item.image_urls = images.map((img) => joinImgPath(img.url));
+        item.is_followed = true;
 
         return item;
       }),

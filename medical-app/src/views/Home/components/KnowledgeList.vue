@@ -31,17 +31,13 @@ const onLoad = async () => {
 
   // 根据 props.name 判断调用哪个接口
   if (props.name === 'follow') {
-    const { data } = await getfollowdoctorarticle(currentPage.value, 10)
-    // 根据实际情况映射数据字段以适配 KnowledgeCard
-    const mappedRows = (data.data || []).map((item: any) => ({
+    const res = await getfollowdoctorarticle(currentPage.value, 10)
+    // 根据 props.name 判断调用哪个接口
+    const mappedRows = (res.data || []).map((item: any) => ({
       ...item,
       doctor: item.username, // 映射 doctor 字段
+      doctor_title: item.hospital_name ? `${item.hospital_name} ${item.doctor_title || ''}` : item.doctor_title,
       comment_count: item.commont_count, // 映射评论数字段
-      // 如果 KnowledgeCard 需要完整头像路径，这里可能需要根据实际情况调整，
-      // 假设 KnowledgeCard 内部自己拼了 url，或者这里返回的就是完整 url。
-      // 注意：KnowledgeCard 内部写了 `http://127.0.0.1:3000/images/${data.avatar}`
-      // 而 api 返回的 avatar 可能是已经处理过的完全路径也可能是文件名
-      // 这里暂时透传，如果显示有问题可能需要调整 avatar 字段
     }))
 
     if (mappedRows.length === 0) {
