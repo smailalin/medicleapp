@@ -127,7 +127,8 @@ exports.getUserSessions = async (req, res) => {
                u.hospital_name
              FROM chat_sessions cs
              LEFT JOIN users u ON u.user_id = cs.doctor_id
-             WHERE cs.user_id = ?`,
+             WHERE cs.user_id = ?
+             ORDER BY cs.created_at DESC`,
             [user_id]
         );
 

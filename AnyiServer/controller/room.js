@@ -311,8 +311,8 @@ exports.sendMessage = async (req, res) => {
     )
 
     const messageData = rows[0]
-    // 如果是图片消息，拼接完整路径后再推送
-    if (messageData.message_type === 'IMAGE' && messageData.content) {
+    // 如果是图片或视频消息，拼接完整路径后再推送
+    if ((messageData.message_type === 'IMAGE' || messageData.message_type === 'VIDEO') && messageData.content) {
       messageData.content = joinImgPath(messageData.content, req)
     }
 
@@ -347,9 +347,9 @@ exports.getChatMessages = async (req, res) => {
       [session_id]
     )
     
-    // 处理图片类型的消息内容，拼接完整 URL
+    // 处理图片或视频类型的消息内容，拼接完整 URL
     rows.forEach(row => {
-      if (row.message_type === 'IMAGE' && row.content) {
+      if ((row.message_type === 'IMAGE' || row.message_type === 'VIDEO') && row.content) {
         row.content = joinImgPath(row.content, req);
       }
     });
@@ -361,21 +361,21 @@ exports.getChatMessages = async (req, res) => {
   }
 }
 
-// 图片上传
+// 文件上传（图片/视频）
 exports.uploadImage = async (req, res) => {
     if (!req.file) {
-        return res.send({ code: 400, message: '请上传图片文件' });
+        return res.send({ code: 400, message: '请上传文件' });
     }
 
     const filename = req.file.filename;
-    const imageUrl = joinImgPath(filename, req);
+    const fileUrl = joinImgPath(filename, req);
 
     res.send({
         code: 200,
         message: '上传成功',
         data: {
             filename: filename,
-            url: imageUrl
+            url: fileUrl
         }
     });
 };

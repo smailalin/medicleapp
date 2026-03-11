@@ -73,6 +73,43 @@ const sendImage = async (file: any) => {
     loading.close()
   }
 }
+
+const sendVideo = async (file: any) => {
+  if (!file || !file.file) return
+
+  const loading = showLoadingToast({
+    message: '正在发送视频...',
+    forbidClick: true,
+  })
+
+  try {
+    // 1. 上传视频到服务器 (复用图片上传接口)
+    const uploadRes = (await uploadChatImage(file.file)) as any
+    if (uploadRes.code === 200) {
+      const filename = uploadRes.data.filename
+
+      // 2. 发送消息记录
+      const sendRes = (await userSendMessage({
+        session_id: props.order.session_id,
+        sender_type: role.value,
+        sender_id: render_id as string,
+        message_type: 'VIDEO',
+        content: filename,
+      })) as any
+
+      if (sendRes.code === 200) {
+        emit('send-message', sendRes.data)
+      }
+    } else {
+      showToast(uploadRes.message || '视频上传失败')
+    }
+  } catch (err) {
+    console.error('发送视频失败:', err)
+    showToast('发送视频失败')
+  } finally {
+    loading.close()
+  }
+}
 </script>
 <template>
   <template v-if="order.countdown > 0">
@@ -92,6 +129,9 @@ const sendImage = async (file: any) => {
       </van-field>
       <van-uploader :after-read="sendImage" :preview-image="false">
         <cp-icon name="consult-img" />
+      </van-uploader>
+      <van-uploader :after-read="sendVideo" accept="video/*" :preview-image="false">
+         <van-icon name="video-o" size="24" />
       </van-uploader>
     </div>
   </template>

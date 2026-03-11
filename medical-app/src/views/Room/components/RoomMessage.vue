@@ -38,7 +38,7 @@
     <!-- 动态消息列表 -->
     <template v-for="msg in messageList" :key="msg.message_id">
       <!-- 发送文字 (用户发送) -->
-      <div class="msg msg-to" v-if="msg.sender_type === 'USER'">
+      <div class="msg msg-to" v-if="msg.sender_id === userStore.userInfo?.user_id">
         <div class="content">
           <div class="time" v-if="msg.created_at">{{ formatTime(msg.created_at) }}</div>
 
@@ -51,6 +51,11 @@
             />
           </div>
 
+          <!-- 视频消息 -->
+          <div v-else-if="msg.message_type === 'VIDEO'" class="image-msg">
+             <video :src="msg.content" controls style="max-width: 150px; max-height: 200px; border-radius: 8px; display: block;"></video>
+          </div>
+
           <!-- 文字消息 -->
           <div v-else class="pao">{{ msg.content }}</div>
         </div>
@@ -59,7 +64,7 @@
 
       <!-- 接收文字 (医生发送) -->
       <div class="msg msg-from" v-else>
-        <van-image round :src="props.order.doctor_avatar || avatar" />
+        <van-image round :src="peerAvatar" />
         <div class="content">
           <div class="time" v-if="msg.created_at">{{ formatTime(msg.created_at) }}</div>
 
@@ -91,6 +96,11 @@
             />
           </div>
 
+          <!-- 视频消息 -->
+          <div v-else-if="msg.message_type === 'VIDEO'" class="image-msg">
+             <video :src="msg.content" controls style="max-width: 150px; max-height: 200px; border-radius: 8px; display: block;"></video>
+          </div>
+
           <!-- 普通文字消息 -->
           <div v-else class="pao">{{ msg.content }}</div>
         </div>
@@ -101,7 +111,7 @@
 
 <script setup lang="ts">
 import { useUserStore } from '@/stores'
-import { nextTick, watch } from 'vue'
+import { nextTick, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { showImagePreview } from 'vant'
 
@@ -113,6 +123,16 @@ const props = defineProps<{
 const userStore = useUserStore()
 const avatar = '/images/user.jpg'
 const router = useRouter()
+
+// 计算对方的头像
+const peerAvatar = computed(() => {
+  // 如果当前登录的是医生（在用户端查看），对方就是患者
+  if (userStore.userInfo?.role === '1') {
+    return props.order?.avatar || avatar
+  }
+  // 否则对方是医生
+  return props.order?.doctor_avatar || avatar
+})
 
 const parsePrescription = (content: string) => {
   try {
@@ -231,7 +251,7 @@ defineExpose({
 }
 
 // 图片消息样式
-.image-msg {
+.room-message-container .image-msg {
   margin-top: 5px;
   :deep(.van-image) {
     max-width: 150px;

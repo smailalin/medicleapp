@@ -24,14 +24,14 @@ const storage = multer.diskStorage({
 const upload = multer({
     storage: storage,
     limits: {
-        fileSize: 5 * 1024 * 1024 // 限制文件大小为 5MB
+        fileSize: 50 * 1024 * 1024 // 限制文件大小为 50MB
     },
     fileFilter: function (req, file, cb) {
-        // 只允许图片文件
-        if (file.mimetype.startsWith('image/')) {
+        // 允许图片和视频文件
+        if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
             cb(null, true);
         } else {
-            cb(new Error('只允许上传图片文件'));
+            cb(new Error('只允许上传图片或视频文件'));
         }
     }
 });

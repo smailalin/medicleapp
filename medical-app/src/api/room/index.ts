@@ -61,7 +61,7 @@ export function userSendMessage(data: {
   session_id: number | string
   sender_type: 'USER' | 'DOCTOR'
   sender_id: string
-  message_type?: 'TEXT' | 'IMAGE'
+  message_type?: 'TEXT' | 'IMAGE' | 'VIDEO'
   content: string
 }) {
   return request<ApiResponse>({

@@ -445,6 +445,48 @@ const sendImage = async (file: any) => {
   }
 }
 
+const sendVideo = async (file: any) => {
+  if (!file || !file.file) return
+
+  const loading = showLoadingToast({
+    message: '正在发送视频...',
+    forbidClick: true,
+  })
+
+  try {
+    // 1. 上传视频
+    const uploadRes = (await uploadChatImage(file.file)) as any
+    if (uploadRes.code === 200) {
+      const filename = uploadRes.data.filename
+
+      // 2. 后台存储并由后台进行广播
+      const res = (await sendMessage({
+        session_id: currentOrder.value.session_id,
+        sender_type: 'DOCTOR',
+        sender_id: userStore.userInfo?.user_id as string,
+        content: filename,
+        message_type: 'VIDEO',
+      })) as any
+
+      if (res.code === 200) {
+        console.log('视频发送成功')
+        // 立即推送到本地列表，实现即时显示
+        const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (res.data.message_id || res.data.id))
+        if (!isDuplicate) {
+          messages.value.push(res.data)
+        }
+      }
+    } else {
+      showToast(uploadRes.message || '视频上传失败')
+    }
+  } catch (err) {
+    console.error('医生发送视频失败:', err)
+    showToast('发送失败')
+  } finally {
+    loading.close()
+  }
+}
+
 const sendText = async () => {
   if (!inputText.value.trim()) return
 
