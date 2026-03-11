@@ -39,11 +39,13 @@ export const useUserStore = defineStore(
       const res = (await getuserinfo()) as any
       // console.log('获取用户信息返回:', res)
       if (res.code === 200 && res.data) {
-        // 关键修复：确保 token 始终保留。如果 userInfo.value.token 还没准备好，说明还没同步完，不应该覆盖它
+        // 关键修复：确保 token 和 loginType 始终保留
         const currentToken = userInfo.value?.token
+        const currentLoginType = userInfo.value?.loginType
         userInfo.value = {
           ...res.data,
           token: currentToken || userInfo.value?.token || '',
+          loginType: currentLoginType || userInfo.value?.loginType || '',
         }
       }
     }

@@ -33,3 +33,21 @@ export function confirmOrder(
     },
   })
 }
+
+// 模拟支付药品订单
+export function payDrugOrder(data: { orderNo: string }) {
+  return request({
+    url: '/drugorder/payOrder',
+    method: 'post',
+    data,
+  })
+}
+
+// 申请取消订单
+export function cancelOrder(data: { orderNo: string; orderType: string }) {
+  return request({
+    url: '/drugorder/cancelOrder',
+    method: 'post',
+    data,
+  })
+}

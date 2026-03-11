@@ -28,7 +28,7 @@
               <div v-if="order.items.length === 1" class="single-item">
                 <img :src="order.items[0].image_url" alt="" class="thumb" />
                 <div class="info">
-                  <div class="name van-ellipsis">{{ order.items[0].description || '药品' }}</div>
+                  <div class="name van-ellipsis">{{ order.items[0].drug_name || order.items[0].description || '药品' }}</div>
                   <div class="specs">{{ order.items[0].specification }}</div>
                   <div class="price-row">
                     <span class="price">¥{{ order.items[0].unit_price }}</span>

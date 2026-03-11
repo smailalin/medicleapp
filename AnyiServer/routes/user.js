@@ -12,10 +12,15 @@ const {
   getuserinfo,
   upavatar,
   updateuserinfo,
+  updatepassword,
   getfamilyfiles,
   addfamilyfiles,
   delfamilyfiles,
   upfamilyfiles,
+  applyForHumanService,
+  userSendMessage,
+  getTicketMessages,
+  getUserActiveTicket,
 } = require('../controller/user');
 
 // 引入multer接受图片
@@ -41,6 +46,9 @@ router.post('/getuserinfo', getuserinfo);
 // 更新用户信息
 router.post('/updateuserinfo', updateuserinfo);
 
+// 修改密码
+router.post('/updatepassword', updatepassword);
+
 // 更换头像接口
 router.post('/upavatar', upload.single('avatar'), upavatar);
 
@@ -55,5 +63,11 @@ router.post('/upfamilyfiles', upfamilyfiles);
 
 // 获取用户的家庭档案
 router.get('/familyfiles', getfamilyfiles);
+
+// 人工客服相关
+router.post('/customer-service/apply', applyForHumanService);
+router.post('/customer-service/send', userSendMessage);
+router.get('/customer-service/messages', getTicketMessages);
+router.get('/customer-service/active-ticket', getUserActiveTicket);
 
 module.exports = router;

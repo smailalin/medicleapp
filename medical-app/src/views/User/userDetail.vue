@@ -53,40 +53,43 @@ import router from '@/router'
 const userStore = useUserStore()
 const userinfo = computed(() => userStore.userInfo)
 const show = ref(false)
-const cellList = ref([
-  {
-    title: '头像',
-    value: `${userinfo.value.avatar || '/images/user.jpg'}`,
-    type: 'avatar',
-  },
-  {
-    title: '名字',
-    value: `${userinfo.value.account}`,
-  },
-  {
-    title: '手机号码',
-    value: `${userinfo.value.mobile || '未填写'}`,
-  },
-  {
-    title: '修改密码',
-    value: '',
-  },
-  {
-    title: '微信',
-    value: '去绑定',
-  },
-])
+const cellList = computed(() => {
+  const info = userinfo.value || {}
+  return [
+    {
+      title: '头像',
+      value: `${info.avatar || '/images/user.jpg'}`,
+      type: 'avatar',
+    },
+    {
+      title: '名字',
+      value: `${info.username || info.account || ''}`,
+    },
+    {
+      title: '手机号码',
+      value: `${info.mobile || '未填写'}`,
+    },
+    {
+      title: '修改密码',
+      value: '',
+    },
+  ]
+})
 // const fileList = ref([])
 const afterRead = async (file: any) => {
   console.log(toRaw(file))
 
   const res = await upavatar(file.file)
   console.log(res)
-  cellList.value[0].value = res.data.avatar
+  // userStore.getUserInfo() // 无需手动修改 cellList[0].value，computed 会自动更新
   userStore.getUserInfo()
 }
 
 function select(title: any) {
+  if (title === '修改密码') {
+    router.push('/user/changepassword')
+    return
+  }
   router.push(`/user/changedetail?title=${title}`)
 }
 </script>

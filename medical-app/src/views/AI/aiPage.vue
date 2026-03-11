@@ -153,7 +153,7 @@ onMounted(() => {
   .chat-container {
     flex: 1;
     overflow-y: auto;
-    padding: 20px 15px 110px; // 增加底部内边距，防止被输入框遮挡
+    padding: 20px 15px 140px; // 增加底部内边距，防止被输入框遮挡
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -168,7 +168,7 @@ onMounted(() => {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    max-width: 90%;
+    max-width: 85%;
     animation: fadeInUp 0.3s ease-out;
 
     &.user {
@@ -177,7 +177,7 @@ onMounted(() => {
       .content-bubble {
         background: linear-gradient(135deg, var(--cp-primary), #3cc5d9);
         color: #fff;
-        border-radius: 18px 4px 18px 18px;
+        border-radius: 4px 18px 18px 18px;
         box-shadow: 0 4px 12px rgba(22, 194, 194, 0.2);
       }
     }
@@ -187,7 +187,7 @@ onMounted(() => {
       .content-bubble {
         background: #fff;
         color: #333;
-        border-radius: 4px 18px 18px 18px;
+        border-radius: 18px 4px 18px 18px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
       }
     }
@@ -208,12 +208,16 @@ onMounted(() => {
     .content-bubble {
       padding: 12px 16px;
       font-size: 15px;
-      line-height: 1.5;
+      line-height: 1.6;
       word-break: break-word;
+      overflow-wrap: break-word;
+      min-width: 0;
+      flex: 1;
 
       .text {
         color: black;
         white-space: pre-wrap;
+        word-break: break-word;
       }
 
       &.thinking {
@@ -227,7 +231,7 @@ onMounted(() => {
     bottom: 50px; // Stay above tab bar
     left: 0;
     right: 0;
-    padding: 10px 15px 15px;
+    padding: 12px 15px 15px;
     background: #fff;
     z-index: 100;
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
@@ -236,13 +240,18 @@ onMounted(() => {
       font-size: 11px;
       color: #999;
       text-align: center;
-      padding-bottom: 8px;
+      padding-bottom: 10px;
+      line-height: 1.4;
     }
 
     .van-field {
       background: #f4f5f7;
       border-radius: 25px;
       padding: 5px 15px;
+      
+      :deep(.van-field__control) {
+        font-size: 14px;
+      }
     }
   }
 }

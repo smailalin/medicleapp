@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="page">
     <el-card shadow="never" class="page-header">
       <h2>文章管理</h2>
@@ -77,7 +77,7 @@
       </template>
 
       <el-table :data="rows" stripe v-loading="tableLoading">
-        <el-table-column label="文章" min-width="330">
+        <el-table-column label="文章" min-width="350">
           <template #default="{ row }">
             <div class="article-cell">
               <el-image
@@ -89,8 +89,8 @@
               />
               <div v-else class="article-cover article-cover--empty">无图</div>
               <div class="article-main">
-                <div class="article-title">{{ row.title }}</div>
-                <div class="article-excerpt">{{ row.excerpt }}</div>
+                <div class="article-title" :title="row.title">{{ row.title }}</div>
+                <div class="article-excerpt" :title="row.excerpt">{{ row.excerpt }}</div>
                 <div class="article-meta">
                   <el-tag size="small" effect="plain">{{ row.category_name }}</el-tag>
                   <span>图片 {{ row.image_count }}</span>
@@ -100,15 +100,12 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="作者" min-width="160">
+        <el-table-column label="作者" min-width="140">
           <template #default="{ row }">
             <div class="author-cell">
               <el-avatar v-if="row.avatar" :src="row.avatar" :size="32" />
               <el-avatar v-else :size="32">文</el-avatar>
-              <div>
-                <div class="author-name">{{ row.author_name }}</div>
-                <div class="author-id">{{ row.author_user_id }}</div>
-              </div>
+              <div class="author-name">{{ row.author_name }}</div>
             </div>
           </template>
         </el-table-column>
@@ -121,7 +118,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="数据" width="170">
+        <el-table-column label="数据" width="150">
           <template #default="{ row }">
             <div class="stats-cell">
               <span>浏览 {{ row.view_count }}</span>
@@ -387,6 +384,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .panel-title {
@@ -400,12 +398,15 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .article-cell {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  max-width: 100%;
 }
 
 .article-cover {
@@ -414,6 +415,7 @@ onMounted(() => {
   border-radius: 10px;
   flex-shrink: 0;
   background: #f3f4f6;
+  overflow: hidden;
 }
 
 .article-cover--empty {
@@ -427,18 +429,29 @@ onMounted(() => {
 
 .article-main {
   min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .article-title {
   font-size: 15px;
   font-weight: 600;
   color: #111827;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .article-excerpt {
   margin-top: 6px;
   color: #6b7280;
   line-height: 1.5;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .article-meta {
@@ -459,12 +472,7 @@ onMounted(() => {
 .author-name {
   color: #111827;
   font-weight: 600;
-}
-
-.author-id {
-  margin-top: 4px;
-  color: #94a3b8;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .stats-cell {
@@ -472,18 +480,26 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
   color: #4b5563;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .pager {
   display: flex;
   justify-content: flex-end;
   margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f3f4f6;
 }
 
 @media (max-width: 1200px) {
   .panel-header {
     flex-direction: column;
     align-items: stretch;
+  }
+  
+  .panel-actions {
+    justify-content: flex-start;
   }
 }
 </style>

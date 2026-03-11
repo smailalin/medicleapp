@@ -29,9 +29,6 @@
         </li>
       </ul>
     </div>
-    <div class="new-user">
-      <img src="@/icons/home/get.png" alt="" />
-    </div>
     <van-tabs v-model:active="active" background="transparent" shrink>
       <van-tab v-for="(item, index) in tabs" :key="index" :title="item.title" :name="item.name">
         <KnowledgeList :name="item.name"></KnowledgeList>
@@ -83,6 +80,7 @@ const navBarData = [
   {
     icon: 'home-docs',
     desc: '健康档案',
+    link: '/user/health-record',
   },
   {
     icon: 'home-rp',
@@ -92,8 +90,9 @@ const navBarData = [
   {
     icon: 'home-find',
     desc: '疾病查询',
+    link: '/disease/query',
   },
-]
+];
 // tabs组件封装
 const tabs: TabItem[] = [
   {

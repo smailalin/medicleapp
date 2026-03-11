@@ -1,14 +1,14 @@
 <template>
-  <div class="order-card">
+  <div class="order-card" @click="handleOrderClick">
     <!-- 药品订单 -->
     <template v-if="isDrug">
-      <div class="order-card-header">
+      <div class="order-card-header" @click.stop>
         <div class="order-shop">互联网医院药房</div>
-        <div class="order-status" :class="{ finished: isDrugFinished }">
+        <div class="order-status" :class="{ finished: !isDrugPendingPayment }">
           {{ drugStatusText }}
         </div>
       </div>
-      <div class="order-card-body">
+      <div class="order-card-body" @click.stop>
         <template v-if="drugItems.length <= 1">
           <div class="order-goods" v-for="item in drugItems" :key="item.item_id">
             <div class="goods-thumb">
@@ -50,18 +50,25 @@
           </div>
         </template>
       </div>
-      <div class="order-card-footer">
-        <van-button v-if="!isDrugFinished" size="small" class="btn-secondary" round>
+      <div class="order-card-footer" @click.stop>
+        <van-button v-if="isDrugPendingPayment" size="small" class="btn-secondary" round>
           取消订单
         </van-button>
-        <van-button v-if="!isDrugFinished" size="small" type="primary" round class="btn-primary">
+        <van-button
+          v-if="isDrugPendingPayment"
+          size="small"
+          type="primary"
+          round
+          class="btn-primary"
+          @click="handlePay"
+        >
           去支付
         </van-button>
 
-        <van-button v-if="isDrugFinished" size="small" class="btn-secondary" round>
+        <van-button v-if="!isDrugPendingPayment" size="small" class="btn-secondary" round>
           查看详情
         </van-button>
-        <van-button v-if="isDrugFinished" size="small" round class="btn-secondary">
+        <van-button v-if="!isDrugPendingPayment" size="small" round class="btn-secondary">
           再次购买
         </van-button>
       </div>
@@ -69,13 +76,13 @@
 
     <!-- 咨询订单 -->
     <template v-else-if="isConsult">
-      <div class="order-card-header">
+      <div class="order-card-header" @click.stop>
         <div class="order-shop">在线问诊</div>
-        <div class="order-status" :class="{ finished: isConsultFinished }">
+        <div class="order-status" :class="{ finished: !isConsultPendingPayment }">
           {{ consultStatusText }}
         </div>
       </div>
-      <div class="order-card-body">
+      <div class="order-card-body" @click.stop>
         <div class="order-goods">
           <div class="goods-thumb"></div>
           <div class="goods-info">
@@ -87,18 +94,25 @@
           </div>
         </div>
       </div>
-      <div class="order-card-footer">
-        <van-button v-if="!isConsultFinished" size="small" class="btn-secondary" round>
+      <div class="order-card-footer" @click.stop>
+        <van-button v-if="isConsultPendingPayment" size="small" class="btn-secondary" round>
           取消订单
         </van-button>
-        <van-button v-if="!isConsultFinished" size="small" type="primary" round class="btn-primary">
+        <van-button
+          v-if="isConsultPendingPayment"
+          size="small"
+          type="primary"
+          round
+          class="btn-primary"
+          @click="handlePay"
+        >
           去支付
         </van-button>
 
-        <van-button v-if="isConsultFinished" size="small" class="btn-secondary" round>
+        <van-button v-if="!isConsultPendingPayment" size="small" class="btn-secondary" round>
           查看详情
         </van-button>
-        <van-button v-if="isConsultFinished" size="small" round class="btn-secondary">
+        <van-button v-if="!isConsultPendingPayment" size="small" round class="btn-secondary">
           再次问诊
         </van-button>
       </div>
@@ -108,10 +122,73 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { showToast } from 'vant'
+import { payDrugOrder } from '@/api/drugs'
+import { payOrder } from '@/api/mokepay'
+
+const router = useRouter()
 
 const props = defineProps<{
   order: any
 }>()
+
+const emit = defineEmits<{
+  (e: 'paymentSuccess'): void
+}>()
+
+const handleOrderClick = () => {
+  const orderNo = props.order.order_no || props.order.id
+  const type = props.order.orderType
+  router.push({
+    path: '/order/detail',
+    query: {
+      orderNo,
+      type
+    }
+  })
+}
+
+const handlePay = async () => {
+  try {
+    if (isDrug.value) {
+      // 药品订单支付
+      const orderNo = props.order.order_no || props.order.id
+      if (!orderNo) {
+        showToast('订单号不存在')
+        return
+      }
+      const res: any = await payDrugOrder({ orderNo })
+      console.log('药品订单支付结果:', res)
+      
+      if (res.data?.code === 200 || res.code === 200) {
+        showToast('支付成功')
+        emit('paymentSuccess')
+      } else {
+        showToast(res.data?.message || res.message || '支付失败，请重试')
+      }
+    } else if (isConsult.value) {
+      // 问诊订单支付
+      const orderNo = props.order.order_no || props.order.id
+      if (!orderNo) {
+        showToast('订单号不存在')
+        return
+      }
+      const res: any = await payOrder({ orderId: orderNo })
+      console.log('问诊订单支付结果:', res)
+      
+      if (res.data?.code === 200 || res.code === 200) {
+        showToast('支付成功')
+        emit('paymentSuccess')
+      } else {
+        showToast(res.data?.message || res.message || '支付失败，请重试')
+      }
+    }
+  } catch (error) {
+    console.error('支付失败:', error)
+    showToast('支付失败，请重试')
+  }
+}
 
 const isDrug = computed(() => props.order.orderType === 'drug')
 const isConsult = computed(() => props.order.orderType === 'consult')
@@ -124,9 +201,14 @@ const totalDrugCount = computed(() =>
 
 const drugTotalPrice = computed(() => props.order.total_price || 0)
 
+const isDrugPendingPayment = computed(() => {
+  const status = String(props.order.status ?? '')
+  return status === '0'
+})
+
 const isDrugFinished = computed(() => {
   const status = String(props.order.status ?? '')
-  if (status === '3') return true
+  if (['1', '2', '3'].includes(status)) return true
   return false
 })
 
@@ -143,6 +225,11 @@ const drugStatusText = computed(() => {
 const consultPrice = computed(() => props.order.price || 0)
 const consultServiceName = computed(() => props.order.service_name || '在线咨询')
 const consultCreatedTime = computed(() => props.order.created_at || '')
+
+const isConsultPendingPayment = computed(() => {
+  const status = String(props.order.order_status ?? '')
+  return status === 'pending_payment'
+})
 
 const isConsultFinished = computed(() => {
   const status = String(props.order.order_status ?? '')

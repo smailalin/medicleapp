@@ -6,6 +6,8 @@ import {
   Service,
   Setting,
   UserFilled,
+  Avatar,
+  Document,
 } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -48,6 +50,23 @@ const handleSelect = (path: string) => {
           <el-menu-item index="/admin/service/tickets">智能客服工单</el-menu-item>
         </el-sub-menu>
 
+        <el-sub-menu index="user-management">
+          <template #title>
+            <el-icon><Avatar /></el-icon>
+            <span>人员管理</span>
+          </template>
+          <el-menu-item index="/admin/doctor/review">医生认证审核</el-menu-item>
+          <el-menu-item index="/admin/doctor/list">医生管理</el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu index="content-management">
+          <template #title>
+            <el-icon><Document /></el-icon>
+            <span>内容管理</span>
+          </template>
+          <el-menu-item index="/admin/article/management">文章管理</el-menu-item>
+        </el-sub-menu>
+
         <el-sub-menu index="medicine-resource">
           <template #title>
             <el-icon><FirstAidKit /></el-icon>
@@ -55,6 +74,15 @@ const handleSelect = (path: string) => {
           </template>
           <el-menu-item index="/admin/medicine/center">药品信息与库存管理</el-menu-item>
           <el-menu-item index="/admin/medicine/stock-flow">药品出库与入库</el-menu-item>
+          <el-menu-item index="/admin/medicine/shipping">药品发货</el-menu-item>
+        </el-sub-menu>
+
+        <el-sub-menu index="order-management">
+          <template #title>
+            <el-icon><Histogram /></el-icon>
+            <span>订单管理</span>
+          </template>
+          <el-menu-item index="/admin/order/cancel-review">订单取消审核</el-menu-item>
         </el-sub-menu>
 
         <el-sub-menu index="system-settings">

@@ -93,6 +93,14 @@ export const asyncRoutes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/user/doctor-auth',
+    name: 'doctorAuth',
+    component: () => import('@/views/User/DoctorAuthPage.vue'),
+    meta: {
+      title: '医生认证',
+    },
+  },
+  {
     path: '/test',
     name: 'test',
     component: () => import('@/views/TestView.vue'),
@@ -106,6 +114,14 @@ export const asyncRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/User/PatientPage.vue'),
     meta: {
       title: '家庭档案',
+    },
+  },
+  {
+    path: '/user/health-record',
+    name: 'healthRecord',
+    component: () => import('@/views/User/HealthRecordPage.vue'),
+    meta: {
+      title: '健康档案',
     },
   },
   {
@@ -189,17 +205,25 @@ export const asyncRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/User/userDetail.vue'),
   },
   {
+    path: '/disease/query',
+    name: 'diseaseQuery',
+    component: () => import('@/views/Disease/DiseaseQueryPage.vue'),
+    meta: {
+      title: '疾病查询',
+    },
+  },
+  {
+    path: '/user/changepassword',
+    name: 'changepassword',
+    component: () => import('@/views/User/ChangePassword.vue'),
+    meta: {
+      title: '修改密码',
+    },
+  },
+  {
     path: '/user/changedetail',
     name: 'changedetail',
     component: () => import('@/views/User/changeDetail.vue'),
-  },
-  {
-    path: '/user/consult',
-    name: 'userconsult',
-    component: () => import('@/views/User/ConsultPage.vue'),
-    meta: {
-      title: '问诊',
-    },
   },
   {
     path: '/knowledgeCardDetail',
@@ -207,6 +231,14 @@ export const asyncRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/Home/components/KnowledgeCardDetail.vue'),
     meta: {
       title: '知识卡片详情',
+    },
+  },
+  {
+    path: '/user/consult',
+    name: 'userconsult',
+    component: () => import('@/views/User/ConsultPage.vue'),
+    meta: {
+      title: '问诊',
     },
   },
   {
@@ -231,6 +263,14 @@ export const asyncRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/User/orderPage.vue'),
     meta: {
       title: '订单',
+    },
+  },
+  {
+    path: '/order/detail',
+    name: 'orderDetail',
+    component: () => import('@/views/User/OrderDetail.vue'),
+    meta: {
+      title: '订单详情',
     },
   },
   {

@@ -11,6 +11,11 @@ export type typeHomeData = {
 export type knowledgeData = 'follow' | 'recommend' | 'diet' | 'food'
 
 // tabs返回的数据类型
+export interface TabItem {
+  title: string
+  name: knowledgeData
+}
+
 export interface knowledgeDataReturn {
   avatar: string
   category: string

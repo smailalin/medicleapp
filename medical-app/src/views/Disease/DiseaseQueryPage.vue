@@ -130,9 +130,9 @@ const page = ref(1)
 const loading = ref(false)
 const finished = ref(false)
 const pageSize = 10
-const diseaseCategoryId = 1
+const diseaseCategoryId = 6
 
-const quickKeywords = ['流感', '高血压', '糖尿病', '胃炎', '过敏性鼻炎', '颈椎病']
+const quickKeywords = ['感冒', '流感', '高血压', '糖尿病', '胃炎', '过敏性鼻炎']
 
 const hasActiveKeyword = computed(() => Boolean(activeKeyword.value.trim()))
 

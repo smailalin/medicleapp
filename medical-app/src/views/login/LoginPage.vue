@@ -300,23 +300,25 @@ const submitLogin = async () => {
   const salt = saltResponse.data.salt
   const password = loginEnctypy(form.password, salt)
 
-  const loginResponse = await login(form.account, password)
+  const loginResponse = await login(form.account, password, loginPort.value)
   const userData = loginResponse.data
   const role = String(userData.role)
 
+  // 这里的校验逻辑需要调整：
+  // 1. 如果是医生端登录 (loginPort === 'doctor')，必须是医生角色 (role === '1')
   if (loginPort.value === 'doctor' && role !== '1') {
     showToast('当前账号不是医生端账号')
     return
   }
 
-  if (loginPort.value === 'user' && role !== '0') {
-    showToast('当前账号不是用户端账号')
-    return
-  }
+  // 2. 如果是用户端登录 (loginPort === 'user')，不论是医生 (1) 还是普通用户 (0)，都允许登录
+  // 所以这里不再强制 role 必须为 '0'
 
+  userData.loginType = loginPort.value
   userStore.setUser(userData)
 
-  if (role === '1') {
+  // 根据当前登录的端跳转路由
+  if (loginPort.value === 'doctor') {
     await router.push('/doctor')
   } else {
     await router.push('/')

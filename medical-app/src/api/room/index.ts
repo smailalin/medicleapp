@@ -78,3 +78,17 @@ export function getChatMessages(session_id: number | string) {
     method: 'get',
   })
 }
+
+// 上传聊天图片
+export function uploadChatImage(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request<ApiResponse>({
+    url: '/room/upload',
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  })
+}

@@ -22,10 +22,6 @@
               <div class="num">{{ userinfo.follow_count || 0 }}</div>
               <div class="label">关注</div>
             </van-col>
-            <van-col span="8">
-              <div class="num">{{ userinfo.fans_count || 0 }}</div>
-              <div class="label">积分</div>
-            </van-col>
           </van-row>
         </div>
       </div>

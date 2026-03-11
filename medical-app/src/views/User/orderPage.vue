@@ -4,7 +4,7 @@
     <OrderHeaderBar />
 
     <div class="order-list">
-      <OrderAll v-for="order in orders" :key="order.order_no || order.id" :order="order" />
+      <OrderAll v-for="order in orders" :key="order.order_no || order.id" :order="order" @payment-success="refreshOrders" />
     </div>
   </div>
 </template>
@@ -16,10 +16,14 @@ import OrderAll from './components/order-all.vue'
 import { getorder } from '@/api/order'
 const orders = ref<any[]>([])
 
-onMounted(async () => {
+const refreshOrders = async () => {
   const res = await getorder()
   console.log(res)
   orders.value = res.data || []
+}
+
+onMounted(async () => {
+  await refreshOrders()
 })
 </script>
 

@@ -36,22 +36,9 @@ import { resolveUploadUrl } from '@/utils/asset'
 defineProps<{ data: any }>()
 
 function goknowledgeCardDetail(data: any) {
-  console.log('knowledgeCardDetail', data)
-  // 方法1: 使用查询参数传递数据
   router.push({
     path: '/knowledgeCardDetail',
-    query: {
-      id: data.id,
-      title: data.title,
-      content: data.content,
-      doctor: data.doctor,
-      doctor_title: data.doctor_title,
-      avatar: data.avatar,
-      keyword: data.keyword,
-      like_count: data.like_count,
-      comment_count: data.comment_count,
-      image_urls: JSON.stringify(data.image_urls || []),
-    },
+    query: { id: String(data.id) },
   })
 }
 </script>

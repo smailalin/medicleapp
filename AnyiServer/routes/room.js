@@ -4,7 +4,8 @@ const router = express.Router();
 const patientRoom = require('../controller/patientRoom');
 const doctorRoom = require('../controller/doctorRoom');
 // 共享或未重构逻辑
-const { sendMessage, getChatMessages } = require('../controller/room');
+const { upload } = require('../middleware/multer');
+const { sendMessage, getChatMessages, uploadImage } = require('../controller/room');
 
 // 用户端接口
 // 查看用户的问诊列表
@@ -16,6 +17,9 @@ router.post('/chatSessions', patientRoom.chatSessions);
 
 // 获取会话消息
 router.get('/getChatMessages/:session_id', getChatMessages);
+
+// 图片上传
+router.post('/upload', upload.single('file'), uploadImage);
 
 
 

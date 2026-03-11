@@ -46,6 +46,33 @@ export const sendMessage = (data: any) => {
   })
 }
 
+// 创建处方
+export function createPrescription(data: {
+  order_no: string
+  patient_id: string
+  doctor_id: string
+  medicines: Array<{
+    id: number
+    quantity: number
+    dosage: string
+    usage_method: string
+  }>
+}) {
+  return request({
+    url: '/prescription/create',
+    method: 'post',
+    data,
+  })
+}
+
+// 获取处方详情
+export function getPrescriptionDetail(id: number | string) {
+  return request({
+    url: `/prescription/${id}`,
+    method: 'get',
+  })
+}
+
 // 获取聊天消息记录
 export const getChatMessages = (session_id: number | string) => {
   return request({

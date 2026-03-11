@@ -33,7 +33,7 @@ export function getarticlesByCategory(type_id: number, page: number, pageSize: n
   })
 }
 
-export function searcharticles(keyword: string, page = 1, pageSize = 10) {
+export function searcharticles(keyword: string, page = 1, pageSize = 10, type_id?: number) {
   return request({
     url: '/article/searcharticles',
     method: 'get',
@@ -41,6 +41,7 @@ export function searcharticles(keyword: string, page = 1, pageSize = 10) {
       keyword,
       page,
       pageSize,
+      type_id,
     },
   })
 }

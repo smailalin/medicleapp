@@ -10,6 +10,13 @@ const path = require('path');
 const fs = require('fs');
 
 const { userRouter,doctorRouter } = require('../utils/returnRoutes.js')
+const customerServiceController = require('./customerService');
+
+// 导出客服相关方法
+exports.applyForHumanService = customerServiceController.applyForHumanService;
+exports.userSendMessage = customerServiceController.userSendMessage;
+exports.getTicketMessages = customerServiceController.getTicketMessages;
+exports.getUserActiveTicket = customerServiceController.getUserActiveTicket;
 
 // 验证码存储
 const codes = new Map();
@@ -238,7 +245,7 @@ exports.getsalt = async (req, res) => {
 }
 
 exports.login = async (req, res) => {
-    const { account, password } = req.body;
+    const { account, password, clientType } = req.body; // clientType: 'user' 或 'doctor'
     if (!account || !password) {
         return res.status(400).send({ code: 400, message: '请输入账号和密码' });
     }
@@ -255,14 +262,16 @@ exports.login = async (req, res) => {
         
         user.avatar = `http://${process.env.DB_HOST}:${process.env.PORT}/uploads/${user.avatar}` 
         
-        const routes = user.role === 0 || user.role === '0' ? userRouter() : doctorRouter();
+        // 如果是用户端登录且用户是医生，允许登录并返回用户端路由
+        const isDoctorLoginToUser = clientType === 'user' && (user.role === 1 || user.role === '1');
+        const routes = (user.role === 0 || user.role === '0' || isDoctorLoginToUser) ? userRouter() : doctorRouter();
 
         const isPasswordValid = password === user.password;
         if (!isPasswordValid) {
             return res.status(400).send({ code: 400, message: '密码不正确' });
         }
 
-        const token = sign({ user_id: user.user_id, account: user.account, email: user.email });
+        const token = sign({ user_id: user.user_id, account: user.account, email: user.email, loginType: clientType });
         return res.send({
             code: 200,
             message: '登录成功',
@@ -279,6 +288,7 @@ exports.login = async (req, res) => {
                 gender: user.gender,
                 motto: user.motto,
                 role: String(user.role), 
+                loginType: clientType, // 返回登录端类型
                 routes
             }
         });
@@ -290,7 +300,7 @@ exports.login = async (req, res) => {
 
 
 exports.getuserinfo = async (req, res) => {
-    const { user_id } = req.auth;
+    const { user_id, loginType } = req.auth;
     try {
         const sql = 'SELECT account,username,email,avatar,user_id,birthday,real_name,mobile,gender,motto,role FROM users WHERE user_id = ?';
         const [results] = await pool.query(sql, [user_id]);
@@ -315,7 +325,10 @@ exports.getuserinfo = async (req, res) => {
         userinfo.role = String(userinfo.role); 
         userinfo.avatar = `http://${process.env.DB_HOST}:${process.env.PORT}/uploads/${userinfo.avatar}` 
         
-        userinfo.routes = userinfo.role === '0' ? userRouter() : doctorRouter();
+        // 根据登录端类型返回路由
+        userinfo.loginType = loginType;
+        const isDoctorLoginToUser = loginType === 'user' && (userinfo.role === '1');
+        userinfo.routes = (userinfo.role === '0' || isDoctorLoginToUser) ? userRouter() : doctorRouter();
         
         return res.send({ code: 200, message: '获取用户信息成功', data: userinfo });
     } catch (err) {
@@ -430,18 +443,72 @@ exports.upfamilyfiles = async (req,res) =>{
 
 exports.updateuserinfo = async (req, res) => {
     const { user_id } = req.auth;
-    const { username } = req.body;
+    const { username, mobile, birthday, gender, motto } = req.body;
     
-    if (!username) {
-        return res.send({ code: 400, message: '请输入用户名' });
-    }
-
     try {
-        const sql = 'UPDATE users SET username = ? WHERE user_id = ?';
-        await pool.query(sql, [username, user_id]);
+        let sql = 'UPDATE users SET ';
+        const params = [];
+        const updates = [];
+
+        if (username !== undefined) {
+            updates.push('username = ?');
+            params.push(username);
+        }
+        if (mobile !== undefined) {
+            updates.push('mobile = ?');
+            params.push(mobile);
+        }
+        if (birthday !== undefined) {
+            updates.push('birthday = ?');
+            params.push(birthday);
+        }
+        if (gender !== undefined) {
+            updates.push('gender = ?');
+            params.push(gender);
+        }
+        if (motto !== undefined) {
+            updates.push('motto = ?');
+            params.push(motto);
+        }
+
+        if (updates.length === 0) {
+            return res.status(400).send({ code: 400, message: '请提供要更新的信息' });
+        }
+
+        sql += updates.join(', ') + ' WHERE user_id = ?';
+        params.push(user_id);
+
+        await pool.query(sql, params);
         return res.send({ code: 200, message: '更新成功' });
     } catch (err) {
         console.error('Update user info error:', err);
         return res.status(500).send({ code: 500, message: '更新失败' });
+    }
+}
+
+exports.updatepassword = async (req, res) => {
+    const { user_id } = req.auth;
+    const { oldPassword, newPassword } = req.body;
+
+    if (!oldPassword || !newPassword) {
+        return res.status(400).send({ code: 400, message: '请提供完整信息' });
+    }
+
+    try {
+        const [results] = await pool.query('SELECT password FROM users WHERE user_id = ?', [user_id]);
+        if (results.length === 0) {
+            return res.status(404).send({ code: 404, message: '用户不存在' });
+        }
+
+        const user = results[0];
+        if (oldPassword !== user.password) {
+            return res.status(400).send({ code: 400, message: '旧密码不正确' });
+        }
+
+        await pool.query('UPDATE users SET password = ? WHERE user_id = ?', [newPassword, user_id]);
+        return res.send({ code: 200, message: '修改密码成功' });
+    } catch (err) {
+        console.error('Update password error:', err);
+        return res.status(500).send({ code: 500, message: '修改密码失败' });
     }
 }

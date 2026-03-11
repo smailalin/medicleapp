@@ -456,6 +456,23 @@ const initSocket = () => {
       activeTicket.value.status = STATUS_RESOLVED
     }
   })
+
+  // 监听新工单到达
+  socket.on('newTicketArrived', (data: any) => {
+    ElMessage.info('有新的客服工单')
+    fetchWaitingTickets()
+  })
+
+  // 监听工单被接入
+  socket.on('ticketAccessed', (data: any) => {
+    const ticketId = Number(data?.ticketId)
+    if (!ticketId) return
+
+    const ticket = waitingTickets.value.find(item => item.id === ticketId)
+    if (ticket && ticket.status === STATUS_PENDING) {
+      ticket.status = STATUS_PROCESSING
+    }
+  })
 }
 
 const getTypeTag = (type: string) => {

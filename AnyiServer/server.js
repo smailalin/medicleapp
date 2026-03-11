@@ -59,9 +59,6 @@ app.use('/pay',payRouter)
 const roomRouter = require('./routes/room')
 app.use('/room',roomRouter)
 
-const errorHandler = require('./middleware/errorHandler');
-app.use(errorHandler);
-
 const aiRouter = require('./routes/ai');
 app.use('/ai',aiRouter)
 
@@ -71,12 +68,23 @@ app.use('/medicines',medicinesRouter)
 const drugorderRouter = require('./routes/drugorder');
 app.use('/drugorder',drugorderRouter)
 
+const prescriptionRouter = require('./routes/prescription');
+app.use('/prescription', prescriptionRouter);
 
 const getorderRouter = require('./routes/order');
 app.use('/api',getorderRouter)
 
 const mokepayRouter = require('./routes/mokepay');
 app.use('/mokepay',mokepayRouter)
+
+const healthRecordRouter = require('./routes/healthRecord');
+app.use('/health', healthRecordRouter);
+
+const doctorAuthRouter = require('./routes/doctorAuth');
+app.use('/doctor-auth', doctorAuthRouter);
+
+const customerServiceUserRouter = require('./routes/customerService');
+app.use('/customer-service', customerServiceUserRouter);
 
 const adminRouter = require('./mgrouter/admin');
 app.use('/admin', adminRouter);
@@ -92,6 +100,22 @@ app.use('/admin/medicine-stock', medicineStockRouter);
 
 const medicineCenterRouter = require('./mgrouter/medicineCenter');
 app.use('/admin/medicine-center', medicineCenterRouter);
+
+const articleAdminRouter = require('./mgrouter/article');
+app.use('/admin/article', articleAdminRouter);
+
+// 404 处理中间件（在所有路由之后）
+app.use((req, res, next) => {
+  res.status(404).json({
+    code: 404,
+    message: '请求的资源不存在',
+    path: req.originalUrl
+  });
+});
+
+// 错误处理中间件（必须在所有路由之后）
+const errorHandler = require('./middleware/errorHandler');
+app.use(errorHandler);
 
 // 初始化 WebSocket 处理
 const initializeSocketHandler = require('./utils/socketHandler');

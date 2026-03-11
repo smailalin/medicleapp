@@ -9,6 +9,7 @@ export type User = {
   birthday: string
   motto: string
   role: string
+  loginType?: string
   follow_count?: number
   fans_count?: number
   like_count?: number

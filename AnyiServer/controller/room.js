@@ -27,8 +27,8 @@ exports.getconsultationinfo = async(req,res) =>{
         );
 
         if (rows[0]) {
-            if (rows[0].avatar) rows[0].avatar = joinImgPath(rows[0].avatar);
-            if (rows[0].doctor_avatar) rows[0].doctor_avatar = joinImgPath(rows[0].doctor_avatar);
+            if (rows[0].avatar) rows[0].avatar = joinImgPath(rows[0].avatar, req);
+            if (rows[0].doctor_avatar) rows[0].doctor_avatar = joinImgPath(rows[0].doctor_avatar, req);
         }
 
         res.send({code:200,message:'查询成功',data:rows[0]})
@@ -89,7 +89,7 @@ exports.getUserSessions = async (req, res) => {
 
         rows.forEach(row => {
             if (row.doctor_avatar) {
-                row.doctor_avatar = joinImgPath(row.doctor_avatar)
+                row.doctor_avatar = joinImgPath(row.doctor_avatar, req)
             }
         })
 
@@ -142,7 +142,7 @@ exports.getPendingSessions = async (req, res) => {
     // 处理图片链接和头像
         rows.forEach(row => {
             if (row.avatar) {
-                row.avatar = joinImgPath(row.avatar);
+                row.avatar = joinImgPath(row.avatar, req);
             }
         });
     res.send({ code: 200, message: '查询成功', data: rows });
@@ -247,7 +247,7 @@ exports.getAcceptSessions = async (req, res) => {
     // 处理图片链接和头像
         rows.forEach(row => {
             if (row.avatar) {
-                row.avatar = joinImgPath(row.avatar);
+                row.avatar = joinImgPath(row.avatar, req);
             }
         });
     res.send({ code: 200, message: '查询接诊用户成功', data: rows });
@@ -310,22 +310,32 @@ exports.sendMessage = async (req, res) => {
       [insertId]
     )
 
+    const messageData = rows[0]
+    // 如果是图片消息，拼接完整路径后再推送
+    if (messageData.message_type === 'IMAGE' && messageData.content) {
+      messageData.content = joinImgPath(messageData.content, req)
+    }
+
     // 通过 Socket.IO 实时推送消息
     try {
       const io = getIO()
-      const order_no = sessionRows[0].order_no
-      console.log(`[Socket] 准备向房间 ${order_no} 推送消息:`, rows[0].content)
-      io.to(order_no).emit('receiveMessage', rows[0])
+      const order_no = String(sessionRows[0].order_no).trim()
+      console.log(`[Socket] 准备向房间 ${order_no} 推送消息:`, messageData.content)
+      // 使用 io.to(order_no).emit 会发送给包括发送者在内的房间内所有人
+      io.to(order_no).emit('receiveMessage', messageData)
     } catch (socketErr) {
       console.error('Socket.IO 推送失败:', socketErr.message)
     }
 
-    res.send({ code: 200, message: '发送成功', data: rows[0] })
+    res.send({ code: 200, message: '发送成功', data: messageData })
   } catch (err) {
     console.log(err)
     res.send({ code: 500, message: '服务器错误' })
   }
 }
+
+const path = require('path');
+const fs = require('fs');
 
 // 获取会话所有消息
 exports.getChatMessages = async (req, res) => {
@@ -336,9 +346,36 @@ exports.getChatMessages = async (req, res) => {
       "SELECT message_id, session_id, sender_id, sender_type, message_type, content, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') as created_at, is_read FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC",
       [session_id]
     )
+    
+    // 处理图片类型的消息内容，拼接完整 URL
+    rows.forEach(row => {
+      if (row.message_type === 'IMAGE' && row.content) {
+        row.content = joinImgPath(row.content, req);
+      }
+    });
+
     res.send({ code: 200, message: '获取成功', data: rows })
   } catch (err) {
     console.log(err)
     res.send({ code: 500, message: '服务器错误' })
   }
 }
+
+// 图片上传
+exports.uploadImage = async (req, res) => {
+    if (!req.file) {
+        return res.send({ code: 400, message: '请上传图片文件' });
+    }
+
+    const filename = req.file.filename;
+    const imageUrl = joinImgPath(filename, req);
+
+    res.send({
+        code: 200,
+        message: '上传成功',
+        data: {
+            filename: filename,
+            url: imageUrl
+        }
+    });
+};

@@ -69,10 +69,24 @@ exports.userRouter = () => {
       },
     },
     {
+      path: '/user/health-record',
+      name: 'healthRecord',
+      meta: {
+        title: '健康档案',
+      },
+    },
+    {
       path: '/user/address',
       name: 'address',
       meta: {
         title: '地址管理',
+      },
+    },
+    {
+      path: '/user/doctor-auth',
+      name: 'doctorAuth',
+      meta: {
+        title: '医生认证',
       },
     },
     {
@@ -112,6 +126,13 @@ exports.userRouter = () => {
     {
       path: '/user/detail',
       name: 'userDetail',
+    },
+    {
+      path: '/disease/query',
+      name: 'diseaseQuery',
+      meta: {
+        title: '疾病查询',
+      },
     },
     {
       path: '/knowledgeCardDetail',

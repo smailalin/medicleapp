@@ -45,28 +45,20 @@ const initializeSocketHandler = (io) => {
     socket.on('joinChat', (orderId) => {
       if (!orderId) return;
       
-      // 这里的 orderId 就是聊天室的唯一 ID
-      socket.join(orderId);
-      console.log(`[Socket] 用户 ${userId} (Role: ${socket.user.role}) 已加入房间: ${orderId}`);
+      // 这里的 orderId 就是聊天室的唯一 ID，确保是字符串并清理空格
+      const room = String(orderId).trim();
+      socket.join(room);
+      console.log(`[Socket] 用户 ${userId} (Role: ${socket.user.role}) 已加入房间: ${room}`);
     });
 
     /**
-     * 发送消息
+     * 离开聊天室
      */
-    socket.on('sendMessage', (data) => {
-      const { orderId, content, type } = data;
-      if (!orderId || !content) return;
-
-      console.log(`💬 来自 ${userId} 的消息 (房间 ${orderId}):`, content);
-
-      // 将消息转发给房间内的所有人（包括医生和患者）
-      // 使用 io.to(orderId) 会发给所有人；使用 socket.to(orderId) 不会发给自己
-      io.to(orderId).emit('receiveMessage', {
-        sender_id: userId,
-        content,
-        type: type || 'text',
-        created_at: new Date()
-      });
+    socket.on('leaveRoom', (roomId) => {
+      if (!roomId) return;
+      const room = String(roomId).trim();
+      socket.leave(room);
+      console.log(`[Socket] 用户 ${userId} 已离开房间: ${room}`);
     });
 
     // --- 断开连接 ---

@@ -33,6 +33,31 @@ const router = createRouter({
           component: () => import('@/views/admin/MedicineStockFlowView.vue'),
         },
         {
+          path: 'medicine/shipping',
+          name: 'medicineShipping',
+          component: () => import('@/views/admin/MedicineShippingView.vue'),
+        },
+        {
+          path: 'order/cancel-review',
+          name: 'orderCancelReview',
+          component: () => import('@/views/admin/OrderCancelReviewView.vue'),
+        },
+        {
+          path: 'doctor/review',
+          name: 'doctorReview',
+          component: () => import('@/views/admin/DoctorReviewView.vue'),
+        },
+        {
+          path: 'doctor/list',
+          name: 'doctorManagement',
+          component: () => import('@/views/admin/DoctorManagementView.vue'),
+        },
+        {
+          path: 'article/management',
+          name: 'articleManagement',
+          component: () => import('@/views/admin/ArticleManagementView.vue'),
+        },
+        {
           path: 'system/roles',
           name: 'roleManagement',
           component: () => import('@/views/admin/RoleManagementView.vue'),

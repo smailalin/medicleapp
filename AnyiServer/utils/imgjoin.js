@@ -3,22 +3,24 @@
  * 用于统一处理本地图片路径拼接，方便后期更换服务器地址
  */
 
-// 获取基础 URL
-const getBaseUrl = () => {
-    return `http://${process.env.DB_HOST}:${process.env.PORT}`;
+const getBaseUrl = (req) => {
+    // 1. 如果有 request 对象，使用请求的 host
+    if (req && req.get) {
+        const protocol = req.protocol || 'http';
+        return `${protocol}://${req.get('host')}`;
+    }
+    
+    // 2. 否则使用环境变量，如果 DB_HOST 没配置则降级为 127.0.0.1
+    const host = process.env.DB_HOST || '127.0.0.1';
+    const port = process.env.PORT || 3000;
+    return `http://${host}:${port}`;
 };
 
-// 获取上传文件的完整 URL
-const getUploadUrl = () => {
-    return `${getBaseUrl()}/uploads`;
+const getUploadUrl = (req) => {
+    return `${getBaseUrl(req)}/uploads`;
 };
 
-/**
- * 将图片文件名拼接成完整的访问路径
- * @param {string} filename - 图片文件名 (如: 'avatar.jpg')
- * @returns {string|null} - 完整的图片访问路径，如果传入为空则返回 null
- */
-const joinImgPath = (filename) => {
+const joinImgPath = (filename, req) => {
     if (!filename) return null;
     
     // 如果已经是完整的 URL，直接返回
@@ -26,7 +28,10 @@ const joinImgPath = (filename) => {
         return filename;
     }
     
-    return `${getUploadUrl()}/${filename}`;
+    // 确保 filename 不带多余的斜杠
+    const cleanFilename = filename.startsWith('/') ? filename.substring(1) : filename;
+    
+    return `${getUploadUrl(req)}/${cleanFilename}`;
 };
 
 /**

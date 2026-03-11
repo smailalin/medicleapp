@@ -75,13 +75,14 @@ export function getsalt(account: string) {
   })
 }
 
-export function login(account: string, password: string) {
+export function login(account: string, password: string, clientType?: string) {
   return request({
     url: '/users/login',
     method: 'post',
     data: {
       account,
       password,
+      clientType,
     },
   })
 }
@@ -181,14 +182,32 @@ export function updateAvatar(avatar: File) {
 }
 
 // 更换名字
-export function updateName(data: any) {
+export function updateUserInfo(data: {
+  username?: string
+  mobile?: string
+  birthday?: string
+  gender?: number
+  motto?: string
+}) {
   return request({
-    url: '/api/user/updatename',
+    url: '/users/updateuserinfo',
     method: 'post',
-    data: {
-      username: data,
-    },
+    data,
   })
+}
+
+// 修改密码
+export function updatePassword(data: any) {
+  return request({
+    url: '/users/updatepassword',
+    method: 'post',
+    data,
+  })
+}
+
+// 更换名字 (保留旧接口名以防其他地方调用，但指向新接口)
+export function updateName(data: any) {
+  return updateUserInfo({ username: data })
 }
 
 // 获取关注医生列表
@@ -196,16 +215,6 @@ export function getFollowDoctorsApi() {
   return request({
     url: '/doctor/getfollowdoctors',
     method: 'get',
-  })
-}
-// 更新用户信息
-export function updateUserInfo(username: string) {
-  return request({
-    url: '/users/updateuserinfo',
-    method: 'post',
-    data: {
-      username,
-    },
   })
 }
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { userSendMessage } from '@/api/room'
+import { userSendMessage, uploadChatImage } from '@/api/room'
 import { useUserStore } from '@/stores'
+import { showToast, showLoadingToast } from 'vant'
+
 const userStore = useUserStore()
 const role = computed(() => {
   return userStore.userInfo?.role === '0' ? 'USER' : 'DOCTOR'
@@ -12,7 +14,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'send-message'): void
+  (e: 'send-message', msg: any): void
 }>()
 
 const text = ref('')
@@ -20,23 +22,56 @@ const text = ref('')
 const sendText = async () => {
   if (!text.value.trim()) return
 
-  // 仅在本地清空并触发事件（虽然静态展示下可能不会有实时反馈，但保留交互结构）
-  console.log('用户发送消息：', text.value)
   // 调用api
-  const res = await userSendMessage({
+  const res = (await userSendMessage({
     session_id: props.order.session_id,
     sender_type: role.value,
     sender_id: render_id as string,
     message_type: 'TEXT',
     content: text.value,
-  })
-  console.log(res)
-  text.value = ''
-  emit('send-message')
+  })) as any
+
+  if (res.code === 200) {
+    emit('send-message', res.data)
+    text.value = ''
+  }
 }
 
-const sendImage = (file: any) => {
-  console.log('发送图片', file)
+const sendImage = async (file: any) => {
+  if (!file || !file.file) return
+
+  const loading = showLoadingToast({
+    message: '正在发送图片...',
+    forbidClick: true,
+  })
+
+  try {
+    // 1. 上传图片到服务器
+    const uploadRes = (await uploadChatImage(file.file)) as any
+    if (uploadRes.code === 200) {
+      const filename = uploadRes.data.filename
+
+      // 2. 发送消息记录
+      const sendRes = (await userSendMessage({
+        session_id: props.order.session_id,
+        sender_type: role.value,
+        sender_id: render_id as string,
+        message_type: 'IMAGE',
+        content: filename, // 存储文件名，后台会处理成完整 URL 并广播
+      })) as any
+
+      if (sendRes.code === 200) {
+        emit('send-message', sendRes.data)
+      }
+    } else {
+      showToast(uploadRes.message || '图片上传失败')
+    }
+  } catch (err) {
+    console.error('发送图片失败:', err)
+    showToast('发送图片失败')
+  } finally {
+    loading.close()
+  }
 }
 </script>
 <template>

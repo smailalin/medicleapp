@@ -21,6 +21,7 @@ exports.getorder = async (req, res) => {
         DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s')   AS created_at,
         i.id           AS item_id,
         i.drug_code,
+        m.name         AS drug_name,
         i.num,
         i.unit_price,
         i.specification,
@@ -31,6 +32,8 @@ exports.getorder = async (req, res) => {
       FROM drugOrder o
       JOIN drugOrder_info i
         ON o.order_no = i.order_no
+      LEFT JOIN medicines m
+        ON i.drug_code = m.id
       WHERE o.user_id = ?
       ORDER BY o.created_at DESC, i.id ASC
     `
@@ -84,6 +87,7 @@ exports.getorder = async (req, res) => {
       order.items.push({
         item_id: row.item_id,
         drug_code: row.drug_code,
+        drug_name: row.drug_name,
         num: row.num,
         unit_price: row.unit_price,
         specification: row.specification,
@@ -170,6 +174,7 @@ exports.getdrugorder = async (req, res) => {
         DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s')   AS created_at,
         i.id           AS item_id,
         i.drug_code,
+        m.name         AS drug_name,
         i.num,
         i.unit_price,
         i.specification,
@@ -180,6 +185,8 @@ exports.getdrugorder = async (req, res) => {
       FROM drugOrder o
       JOIN drugOrder_info i
         ON o.order_no = i.order_no
+      LEFT JOIN medicines m
+        ON i.drug_code = m.id
       WHERE o.user_id = ?
       ORDER BY o.created_at DESC, i.id ASC
     `
@@ -214,6 +221,7 @@ exports.getdrugorder = async (req, res) => {
       order.items.push({
         item_id: row.item_id,
         drug_code: row.drug_code,
+        drug_name: row.drug_name,
         num: row.num,
         unit_price: row.unit_price,
         specification: row.specification,

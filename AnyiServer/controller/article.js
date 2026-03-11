@@ -1,6 +1,7 @@
 const pool = require('../config/database.js');
 const { joinImgPath } = require('../utils/imgjoin.js');
 const jwt = require('jsonwebtoken');
+const { hasArticleVisibilityColumn } = require('../utils/articleVisibility');
 
 function parseOptionalUserId(req) {
   if (req.auth?.user_id) {
@@ -63,6 +64,12 @@ async function fetchPaginatedArticles({
   listExtraParams = [],
 }) {
   const { safePageSize, offset } = getPaginationParams(page, pageSize);
+
+  const visibilitySupported = await hasArticleVisibilityColumn();
+  if (visibilitySupported) {
+    whereClauses.push('a.is_visible = 1');
+  }
+
   const whereSql = whereClauses.length ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
   const countSql = `
@@ -279,7 +286,7 @@ exports.getarticlesByCategory = async (req, res) => {
 };
 
 exports.searcharticles = async (req, res) => {
-  const { keyword = '', page, pageSize } = req.query;
+  const { keyword = '', page, pageSize, type_id } = req.query;
   const searchKeyword = String(keyword).trim();
 
   if (!searchKeyword) {
@@ -293,13 +300,22 @@ exports.searcharticles = async (req, res) => {
   const likeKeyword = `%${searchKeyword}%`;
   const currentUserId = parseOptionalUserId(req);
 
+  const whereClauses = ['(a.title LIKE ? OR a.content LIKE ? OR a.keyword LIKE ?)'];
+  const whereParams = [likeKeyword, likeKeyword, likeKeyword];
+
+  const parsedTypeId = parseInt(type_id, 10);
+  if (!Number.isNaN(parsedTypeId) && parsedTypeId > 0) {
+    whereClauses.push('a.type_id = ?');
+    whereParams.push(parsedTypeId);
+  }
+
   try {
     const data = await fetchPaginatedArticles({
       currentUserId,
       page,
       pageSize,
-      whereClauses: ['(a.title LIKE ? OR a.content LIKE ? OR a.keyword LIKE ?)'],
-      whereParams: [likeKeyword, likeKeyword, likeKeyword],
+      whereClauses,
+      whereParams,
       listOrderBy: 'CASE WHEN a.title LIKE ? THEN 0 ELSE 1 END, a.created_at DESC',
       listExtraParams: [likeKeyword],
     });
@@ -316,6 +332,12 @@ exports.getarticleDetail = async (req, res) => {
   const currentUserId = parseOptionalUserId(req);
 
   try {
+    const visibilitySupported = await hasArticleVisibilityColumn();
+    let visibilityWhere = '';
+    if (visibilitySupported) {
+      visibilityWhere = 'AND a.is_visible = 1';
+    }
+
     const sql = `
       SELECT
         a.id,
@@ -354,7 +376,7 @@ exports.getarticleDetail = async (req, res) => {
       FROM articles a
       LEFT JOIN articles_image ai ON ai.article_id = a.id
       LEFT JOIN users u ON a.user_id = u.user_id
-      WHERE a.id = ?
+      WHERE a.id = ? ${visibilityWhere}
     `;
 
     const [rows] = await pool.query(sql, [

@@ -16,7 +16,7 @@
     <room-action
       v-if="currentOrder"
       :order="currentOrder"
-      @send-message="roomMessageRef?.getMessages()"
+      @send-message="onSendMessage"
     ></room-action>
   </div>
 </template>
@@ -40,7 +40,7 @@ const currentOrder = ref<any>({
   order_no: (route.query.order_no || route.query.orderId || '') as string,
   status: '',
 })
-const messageList = ref([])
+const messageList = ref<any[]>([])
 
 const fetchOrderInfo = async () => {
   if (!currentOrder.value.order_no) return
@@ -72,19 +72,43 @@ const fetchOrderInfo = async () => {
 }
 
 onMounted(async () => {
-  await fetchOrderInfo()
-  // 加入房间
+  // 1. 立即加入房间，确保不漏掉任何实时消息
   if (currentOrder.value.order_no) {
-    emit('joinChat', currentOrder.value.order_no)
+    const room = String(currentOrder.value.order_no).trim()
+    emit('joinChat', room)
+    console.log('[Socket] 患者端立即尝试加入房间:', room)
   }
+
+  // 2. 然后获取历史记录和订单信息
+  await fetchOrderInfo()
 
   // 监听新消息
   on('receiveMessage', (msg: any) => {
     console.log('收到实时消息:', msg)
-    // 根据具体后端结构 push，通常后端返回的是一个消息对象
-    messageList.value.push(msg as never)
+    // 避免重复推送
+    const isDuplicate = messageList.value.some(m => (m.message_id || m.id) === (msg.message_id || msg.id))
+    if (!isDuplicate) {
+      messageList.value.push(msg)
+    }
   })
 })
+
+const onSendMessage = (msg: any) => {
+  if (!msg) return
+  // 立即推送到本地列表，实现即时显示
+  // 对于自己发送的消息，通过 API 返回的结果通常带有 message_id，而 Socket 也会广播同一条消息
+  // 我们通过 message_id 进行去重
+  const id = msg.message_id || msg.id
+  if (!id) {
+    messageList.value.push(msg)
+    return
+  }
+
+  const isDuplicate = messageList.value.some(m => (m.message_id || m.id) === id)
+  if (!isDuplicate) {
+    messageList.value.push(msg)
+  }
+}
 
 onUnmounted(() => {
   off('receiveMessage')

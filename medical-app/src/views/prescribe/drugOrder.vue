@@ -93,15 +93,21 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, toRaw } from 'vue'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useMedicineStore } from '@/stores'
 import { useAddressStore } from '@/stores/moduls/address'
-import { showToast, showConfirmDialog } from 'vant'
+import { showToast, showConfirmDialog, showSuccessToast } from 'vant'
 import { createOrder, getOrderStatus } from '@/api/alipay'
-import { generateOrder, confirmOrder } from '@/api/drugs'
+import { generateOrder, confirmOrder, payDrugOrder } from '@/api/drugs'
+import { getPrescriptionDetail } from '@/api/prescription'
+
 const router = useRouter()
+const route = useRoute()
 const medicineStore = useMedicineStore()
 const addressStore = useAddressStore()
+
+const prescriptionId = route.query.prescription_id as string
+const prescriptionMedicines = ref<any[]>([])
 
 const addressList = computed(() => addressStore.addressList)
 
@@ -112,9 +118,22 @@ const currentAddress = computed(() => {
   return defaultItem || addressList.value[0]
 })
 
-const selectedMedicines = computed(() => Object.values(medicineStore.cart) as any[])
-const selectedCount = computed(() => medicineStore.selectedCount)
-const totalPrice = computed(() => medicineStore.totalPrice)
+const selectedMedicines = computed(() => {
+  if (prescriptionId) return prescriptionMedicines.value
+  return Object.values(medicineStore.cart) as any[]
+})
+
+const selectedCount = computed(() => {
+  if (prescriptionId) return prescriptionMedicines.value.length
+  return medicineStore.selectedCount
+})
+
+const totalPrice = computed(() => {
+  if (prescriptionId) {
+    return prescriptionMedicines.value.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  }
+  return medicineStore.totalPrice
+})
 
 const orderNo = ref('')
 const createTime = ref('')
@@ -128,12 +147,32 @@ const pollingTimer = ref<number | null>(null)
 const isPaymentRedirect = ref(false)
 
 const goAddress = () => {
-  router.push({ name: 'address', query: { isSelect: true } })
+  router.push({ name: 'address', query: { isSelect: '1' } })
 }
 
 onMounted(async () => {
   addressStore.getUserAddressList()
-  const res = await generateOrder()
+
+  if (prescriptionId) {
+    try {
+      const res = (await getPrescriptionDetail(prescriptionId)) as any
+      if (res.code === 200) {
+        prescriptionMedicines.value = res.data.medicines.map((m: any) => ({
+          id: m.medicine_id || m.id,
+          name: m.name,
+          specs: m.specs || m.specification,
+          price: m.price,
+          quantity: m.quantity,
+          image_url: m.image_url
+        }))
+      }
+    } catch (err) {
+      console.error('Fetch prescription detail error:', err)
+      showToast('获取处方信息失败')
+    }
+  }
+
+  const res = (await generateOrder()) as any
   orderNo.value = res.data.orderNo
   createTime.value = res.data.createTime
   // console.log(res)
@@ -209,44 +248,25 @@ const createPayment = async () => {
     return
   }
 
+  if (!orderNo.value) {
+    showToast('订单信息缺失')
+    return
+  }
+
   try {
     loading.value = true
-    const address = currentAddress.value
-
-    const orderData = {
-      orderType: 'drug',
-      amount: totalPrice.value,
-      addressId: (address as any).id,
-      receiverName: (address as any).receiver_name,
-      receiverPhone: (address as any).phone,
-      fullAddress: `${(address as any).province}${(address as any).city}${(address as any).district}${(address as any).street_address}`,
-      medicines: selectedMedicines.value.map((item: any) => ({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        quantity: item.quantity,
-        specs: item.specs,
-      })),
-    }
-
-    const result = await createOrder(orderData)
-    orderId.value = result.data.orderNumber
-    paymentUrl.value = result.data.paymentUrl
-
-    localStorage.setItem('lastDrugOrderId', orderId.value)
-
-    const div = document.createElement('div')
-    div.innerHTML = paymentUrl.value
-    document.body.appendChild(div)
-
-    isPaymentRedirect.value = true
-
-    const form = div.querySelector('form') as HTMLFormElement | null
-    if (form) {
-      startPollingOrderStatus(orderId.value)
-      form.submit()
+    const res: any = await payDrugOrder({ orderNo: orderNo.value })
+    
+    if (res.code === 200) {
+      showSuccessToast('支付成功')
+      setTimeout(() => {
+        router.replace({
+          path: '/pay/success',
+          query: { orderId: orderNo.value, amount: totalPrice.value.toString() },
+        })
+      }, 1000)
     } else {
-      showToast('支付链接格式错误')
+      showToast(res.message || '支付失败')
     }
   } catch (error) {
     console.error('支付失败:', error)

@@ -1,6 +1,6 @@
 <template>
   <div class="tabbar">
-    <van-tabbar v-model="active" fixed v-if="roleList == '0'">
+    <van-tabbar v-model="active" fixed v-if="loginType == 'user'">
       <van-tabbar-item icon="home-o" to="/main/home">
         首页
         <template #icon="prop">
@@ -33,7 +33,7 @@
       </van-tabbar-item>
     </van-tabbar>
 
-    <van-tabbar v-model="active" fixed v-if="roleList == '1'">
+    <van-tabbar v-model="active" fixed v-if="loginType == 'doctor'">
       <van-tabbar-item icon="home-o" to="/Doctor/waitingList">
         待接诊
         <template #icon="prop">
@@ -68,13 +68,20 @@ import { useUserStore } from '@/stores'
 const userStore = useUserStore()
 const active = ref(Number(localStorage.getItem('active')) || 0)
 // 动态渲染tabbar
-const roleList = computed(() => userStore?.userInfo?.role)
+const loginType = computed(() => {
+  // 如果有明确的登录端类型，则优先使用
+  if (userStore?.userInfo?.loginType) {
+    return userStore.userInfo.loginType
+  }
+  // 兜底逻辑：如果没存 loginType (比如旧账号)，则根据角色判断
+  return userStore?.userInfo?.role == '1' ? 'doctor' : 'user'
+})
 watch(active, (newVal: number) => {
   localStorage.setItem('active', newVal.toString())
 })
 onMounted(() => {
   console.log(toRaw(userStore.userInfo))
-  console.log(roleList.value)
+  console.log('Current Login Type:', loginType.value)
 })
 </script>
 

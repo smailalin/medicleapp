@@ -62,7 +62,29 @@
           <div class="msg msg-to" v-if="msg.sender_type === 'DOCTOR' || msg.from === 'me'">
             <div class="content">
               <div class="time">{{ formatTime(msg.created_at || msg.time) }}</div>
-              <div class="pao">{{ msg.content }}</div>
+
+              <!-- 处方消息 -->
+              <div v-if="msg.message_type === 'prescription' || msg.type === 'prescription'" class="prescription-card-doctor">
+                <div class="card-head">
+                  <span class="title">电子处方</span>
+                  <span class="no">No.{{ parsePrescription(msg.content).prescription_no }}</span>
+                </div>
+                <div class="card-body">
+                  <p class="summary">{{ parsePrescription(msg.content).summary }}</p>
+                </div>
+              </div>
+
+              <!-- 图片消息 -->
+              <div v-else-if="msg.message_type === 'IMAGE' || msg.type === 'image'" class="image-msg">
+                <van-image
+                  :src="msg.content"
+                  radius="8"
+                  @click="previewImage(msg.content)"
+                />
+              </div>
+
+              <!-- 文字消息 -->
+              <div v-else class="pao">{{ msg.content }}</div>
             </div>
             <van-image round :src="userStore.userInfo?.avatar || myAvatar" />
           </div>
@@ -72,7 +94,18 @@
             <van-image round :src="consultationInfo?.avatar || peerAvatar" />
             <div class="content">
               <div class="time">{{ formatTime(msg.created_at || msg.time) }}</div>
-              <div class="pao">{{ msg.content }}</div>
+
+              <!-- 图片消息 -->
+              <div v-if="msg.message_type === 'IMAGE' || msg.type === 'image'" class="image-msg">
+                <van-image
+                  :src="msg.content"
+                  radius="8"
+                  @click="previewImage(msg.content)"
+                />
+              </div>
+
+              <!-- 文字消息 -->
+              <div v-else class="pao">{{ msg.content }}</div>
             </div>
           </div>
         </template>
@@ -98,19 +131,75 @@
       <van-uploader :after-read="sendImage" :preview-image="false">
         <cp-icon name="consult-img" />
       </van-uploader>
+      <div class="prescription-btn" @click="showPrescriptionPopup = true">
+        <van-icon name="description" size="24" color="#16c2a3" />
+        <span>开药</span>
+      </div>
     </div>
     <div class="room-action end-mask" v-else>
       <div class="end-text">问诊已结束</div>
     </div>
+
+    <!-- 开药弹窗 -->
+    <van-popup v-model:show="showPrescriptionPopup" position="bottom" round :style="{ height: '80%' }">
+      <div class="prescription-popup">
+        <div class="popup-header">
+          <h3>开具处方</h3>
+          <van-icon name="cross" @click="showPrescriptionPopup = false" />
+        </div>
+
+        <div class="selected-medicines" v-if="selectedMedicines.length">
+          <div class="medicine-item" v-for="(item, index) in selectedMedicines" :key="item.id">
+            <div class="info">
+              <span class="name">{{ item.name }}</span>
+              <span class="specs">{{ item.specs }}</span>
+            </div>
+            <div class="config">
+              <van-field v-model="item.dosage" placeholder="用量(如:1片)" />
+              <van-field v-model="item.usage_method" placeholder="用法(如:每日3次)" />
+              <van-stepper v-model="item.quantity" min="1" theme="round" button-size="20" />
+              <van-icon name="delete-o" @click="removeMedicine(index)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="medicine-search">
+          <van-search v-model="searchKeyword" placeholder="搜索药品" @search="onSearchMedicine" @clear="onSearchMedicine" />
+          <div class="search-results">
+            <van-list
+              v-model:loading="loadingMedicines"
+              :finished="finishedMedicines"
+              finished-text="没有更多了"
+              @load="onLoadMedicines"
+            >
+              <div class="search-item" v-for="item in searchResults" :key="item.id" @click="addMedicine(item)">
+                <div class="name">{{ item.name }}</div>
+                <div class="specs">{{ item.specs }}</div>
+                <div class="price">¥{{ item.price }}</div>
+              </div>
+            </van-list>
+          </div>
+        </div>
+
+        <div class="popup-footer">
+          <van-button type="primary" round block :disabled="!selectedMedicines.length" @click="submitPrescription">
+            确认并发送
+          </van-button>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
-import { getconsultationinfo, getChatMessages, sendMessage } from './api/doctorport'
+import { getconsultationinfo, getChatMessages, sendMessage, createPrescription } from './api/doctorport'
+import { getMedicines } from '@/api/medicines'
+import { uploadChatImage } from '@/api/room'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores'
 import { on, emit, off } from '@/utils/socket'
+import { showToast, showLoadingToast, showImagePreview } from 'vant'
 const route = useRoute()
 const userStore = useUserStore()
 const currentOrder = ref({
@@ -130,6 +219,141 @@ const messages = ref<any[]>([])
 const inputText = ref('')
 const myAvatar = '/images/user.jpg'
 const peerAvatar = '/images/user.jpg'
+
+// 开药相关
+const showPrescriptionPopup = ref(false)
+const searchKeyword = ref('')
+const searchResults = ref<any[]>([])
+const selectedMedicines = ref<any[]>([])
+const loadingMedicines = ref(false)
+const finishedMedicines = ref(false)
+const currentPage = ref(1)
+
+const onLoadMedicines = async () => {
+  if (!searchKeyword.value.trim()) {
+    loadingMedicines.value = false
+    finishedMedicines.value = true
+    return
+  }
+  try {
+    const res = (await getMedicines({
+      name: searchKeyword.value,
+      page: currentPage.value,
+      pageSize: 10
+    })) as any
+    if (res.code === 200) {
+      if (currentPage.value === 1) {
+        searchResults.value = res.data.rows
+      } else {
+        searchResults.value = [...searchResults.value, ...res.data.rows]
+      }
+
+      if (searchResults.value.length >= res.data.total) {
+        finishedMedicines.value = true
+      }
+      currentPage.value++
+    }
+  } catch (err) {
+    console.error('Fetch medicines error:', err)
+    finishedMedicines.value = true
+  } finally {
+    loadingMedicines.value = false
+  }
+}
+
+const onSearchMedicine = () => {
+  searchResults.value = []
+  currentPage.value = 1
+  finishedMedicines.value = false
+  loadingMedicines.value = true
+  onLoadMedicines()
+}
+
+// 监听弹窗打开，重置并加载
+watch(showPrescriptionPopup, (val) => {
+  if (val) {
+    onSearchMedicine()
+  }
+})
+
+const addMedicine = (item: any) => {
+  if (selectedMedicines.value.find(m => m.id === item.id)) {
+    showToast('该药品已在处方中')
+    return
+  }
+  selectedMedicines.value.push({
+    ...item,
+    quantity: 1,
+    dosage: '',
+    usage_method: ''
+  })
+}
+
+const removeMedicine = (index: number) => {
+  selectedMedicines.value.splice(index, 1)
+}
+
+const submitPrescription = async () => {
+  if (!selectedMedicines.value.length) return
+
+  // 校验剂量用法
+  for (const m of selectedMedicines.value) {
+    if (!m.dosage || !m.usage_method) {
+      showToast(`请填写 ${m.name} 的用法用量`)
+      return
+    }
+  }
+
+  const loading = showLoadingToast({ message: '开具中...', forbidClick: true })
+  try {
+    const res = (await createPrescription({
+      order_no: currentOrder.value.order_no,
+      patient_id: currentOrder.value.user_id,
+      doctor_id: userStore.userInfo?.user_id as string,
+      medicines: selectedMedicines.value.map(m => ({
+        id: m.id,
+        quantity: m.quantity,
+        dosage: m.dosage,
+        usage_method: m.usage_method
+      }))
+    })) as any
+
+    if (res.code === 200) {
+      const summary = selectedMedicines.value.map(m => m.name).join('、')
+      const content = JSON.stringify({
+        prescription_id: res.data.prescription_id,
+        prescription_no: res.data.prescription_no,
+        summary: `医生开具了处方：${summary}`
+      })
+
+      // 通过后台存储发送消息
+      const msgRes = (await sendMessage({
+        session_id: currentOrder.value.session_id,
+        sender_type: 'DOCTOR',
+        sender_id: userStore.userInfo?.user_id as string,
+        content: content,
+        message_type: 'prescription',
+      })) as any
+
+      if (msgRes.code === 200) {
+        // 立即推送到本地列表，实现即时显示
+        const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (msgRes.data.message_id || msgRes.data.id))
+        if (!isDuplicate) {
+          messages.value.push(msgRes.data)
+        }
+      }
+
+      showToast('处方开具成功')
+      showPrescriptionPopup.value = false
+      selectedMedicines.value = []
+    }
+  } catch (err) {
+    console.error('Create prescription error:', err)
+    showToast('开药失败')
+  } finally {
+    loading.close()
+  }
+}
 
 const formatTime = (time: string) => {
   if (!time) return ''
@@ -166,11 +390,59 @@ const getAttachments = () => {
 }
 
 const onPreviewImage = (pictures: string[]) => {
-  console.log('预览图片', pictures)
+  showImagePreview(pictures)
 }
 
-const sendImage = (file: any) => {
-  console.log('医生发送图片', file)
+const previewImage = (url: string) => {
+  showImagePreview([url])
+}
+
+const parsePrescription = (content: string) => {
+  try {
+    return JSON.parse(content)
+  } catch {
+    return { prescription_no: '', summary: content }
+  }
+}
+
+const sendImage = async (file: any) => {
+  if (!file || !file.file) return
+
+  const loading = showLoadingToast({
+    message: '正在发送图片...',
+    forbidClick: true,
+  })
+
+  try {
+    // 1. 上传图片
+    const uploadRes = (await uploadChatImage(file.file)) as any
+    if (uploadRes.code === 200) {
+      const filename = uploadRes.data.filename
+
+      // 2. 后台存储并由后台进行广播
+      const res = (await sendMessage({
+        session_id: currentOrder.value.session_id,
+        sender_type: 'DOCTOR',
+        sender_id: userStore.userInfo?.user_id as string,
+        content: filename,
+        message_type: 'IMAGE',
+      })) as any
+
+      if (res.code === 200) {
+        console.log('图片发送成功')
+        // 立即推送到本地列表，实现即时显示
+        const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (res.data.message_id || res.data.id))
+        if (!isDuplicate) {
+          messages.value.push(res.data)
+        }
+      }
+    }
+  } catch (err) {
+    console.error('医生发送图片失败:', err)
+    showToast('发送失败')
+  } finally {
+    loading.close()
+  }
 }
 
 const sendText = async () => {
@@ -190,6 +462,11 @@ const sendText = async () => {
 
     if (res.code === 200) {
       console.log('消息发送成功')
+      // 立即推送到本地列表，实现即时显示
+      const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (res.data.message_id || res.data.id))
+      if (!isDuplicate) {
+        messages.value.push(res.data)
+      }
     }
   } catch {
     console.error('发送消息失败')
@@ -197,7 +474,14 @@ const sendText = async () => {
 }
 
 onMounted(async () => {
-  // 1. 获取基础信息
+  // 1. 立即加入房间
+  if (currentOrder.value.order_no) {
+    const room = String(currentOrder.value.order_no).trim()
+    emit('joinChat', room)
+    console.log('[Socket] 医生端立即尝试加入房间:', room)
+  }
+
+  // 2. 获取基础信息与历史记录
   const res = (await getconsultationinfo(
     currentOrder.value.order_no,
     currentOrder.value.user_id,
@@ -206,20 +490,24 @@ onMounted(async () => {
     consultationInfo.value = res.data
   }
 
-  // 2. 获取聊天记录
   const res2 = (await getChatMessages(currentOrder.value.session_id)) as any
   if (res2.code === 200) {
     messages.value = res2.data
   }
 
-  // 3. Socket 连接与监听
-  if (currentOrder.value.order_no) {
-    emit('joinChat', currentOrder.value.order_no)
-  }
-
+  // 3. Socket 监听
   on('receiveMessage', (msg: any) => {
     console.log('医生端收到新消息:', msg)
-    messages.value.push(msg)
+    // 避免重复推送（通过 message_id 或 id 校验）
+    const id = msg.message_id || msg.id
+    if (!id) {
+      messages.value.push(msg)
+      return
+    }
+    const isDuplicate = messages.value.some(m => (m.message_id || m.id) === id)
+    if (!isDuplicate) {
+      messages.value.push(msg)
+    }
   })
 
   scrollToBottom()
@@ -326,6 +614,37 @@ onUnmounted(() => {
     color: #999;
   }
 
+  .image-msg {
+    margin-top: 5px;
+    :deep(.van-image) {
+      max-width: 150px;
+      max-height: 200px;
+      display: block;
+    }
+  }
+
+  .prescription-card-doctor {
+    background-color: #fff;
+    border-radius: 8px;
+    width: 220px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    text-align: left;
+    .card-head {
+      background-color: #eaf8f6;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      .title { color: #16c2a3; font-weight: bold; font-size: 14px; }
+      .no { color: #999; font-size: 10px; }
+    }
+    .card-body {
+      padding: 10px 12px;
+      .summary { font-size: 13px; color: #333; margin: 0; line-height: 1.4; }
+    }
+  }
+
   .room-action {
     position: fixed;
     left: 0;
@@ -360,6 +679,18 @@ onUnmounted(() => {
       width: 24px;
       height: 24px;
     }
+    .prescription-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-left: 12px;
+      cursor: pointer;
+      span {
+        font-size: 10px;
+        color: #16c2a3;
+        margin-top: 2px;
+      }
+    }
     &.end-mask {
       justify-content: center;
       background-color: #f0f0f0;
@@ -368,6 +699,74 @@ onUnmounted(() => {
         font-size: 14px;
         font-weight: 500;
       }
+    }
+  }
+
+  .prescription-popup {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    .popup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      border-bottom: 1px solid #f5f5f5;
+      h3 { margin: 0; font-size: 16px; }
+    }
+    .selected-medicines {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      .medicine-item {
+        background: #f9f9f9;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        .info {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 8px;
+          .name { font-weight: bold; font-size: 14px; }
+          .specs { font-size: 12px; color: #999; }
+        }
+        .config {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          :deep(.van-field) {
+            padding: 4px 8px;
+            background: #fff;
+            border-radius: 4px;
+            flex: 1;
+          }
+        }
+      }
+    }
+    .medicine-search {
+      padding: 10px;
+      border-top: 1px solid #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      .search-results {
+        flex: 1;
+        overflow-y: auto;
+        .search-item {
+          padding: 10px;
+          border-bottom: 1px solid #f5f5f5;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          .name { font-size: 14px; }
+          .specs { font-size: 12px; color: #999; }
+          .price { color: #eb5757; font-weight: bold; }
+        }
+      }
+    }
+    .popup-footer {
+      padding: 15px;
+      border-top: 1px solid #f5f5f5;
     }
   }
 }

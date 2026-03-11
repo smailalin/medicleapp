@@ -41,7 +41,18 @@
       <div class="msg msg-to" v-if="msg.sender_type === 'USER'">
         <div class="content">
           <div class="time" v-if="msg.created_at">{{ formatTime(msg.created_at) }}</div>
-          <div class="pao">{{ msg.content }}</div>
+
+          <!-- 图片消息 -->
+          <div v-if="msg.message_type === 'IMAGE'" class="image-msg">
+            <van-image
+              :src="msg.content"
+              radius="8"
+              @click="previewImage(msg.content)"
+            />
+          </div>
+
+          <!-- 文字消息 -->
+          <div v-else class="pao">{{ msg.content }}</div>
         </div>
         <van-image round :src="userStore.userInfo?.avatar || avatar" />
       </div>
@@ -51,7 +62,37 @@
         <van-image round :src="props.order.doctor_avatar || avatar" />
         <div class="content">
           <div class="time" v-if="msg.created_at">{{ formatTime(msg.created_at) }}</div>
-          <div class="pao">{{ msg.content }}</div>
+
+          <!-- 处方消息 -->
+          <div v-if="msg.message_type === 'prescription' || msg.type === 'prescription'" class="prescription-card">
+            <div class="card-head">
+              <span class="title">电子处方</span>
+              <span class="no">No.{{ parsePrescription(msg.content).prescription_no }}</span>
+            </div>
+            <div class="card-body">
+              <p class="summary">{{ parsePrescription(msg.content).summary }}</p>
+              <div class="footer">
+                <van-button size="small" round type="primary" plain @click="goPrescriptionDetail(parsePrescription(msg.content).prescription_id)" style="margin-right: 8px;">
+                  查看详情
+                </van-button>
+                <van-button size="small" round type="primary" @click="buyPrescription(parsePrescription(msg.content).prescription_id)">
+                  立即购买
+                </van-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 图片消息 -->
+          <div v-else-if="msg.message_type === 'IMAGE'" class="image-msg">
+            <van-image
+              :src="msg.content"
+              radius="8"
+              @click="previewImage(msg.content)"
+            />
+          </div>
+
+          <!-- 普通文字消息 -->
+          <div v-else class="pao">{{ msg.content }}</div>
         </div>
       </div>
     </template>
@@ -61,6 +102,8 @@
 <script setup lang="ts">
 import { useUserStore } from '@/stores'
 import { nextTick, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { showImagePreview } from 'vant'
 
 const props = defineProps<{
   order: any
@@ -69,6 +112,30 @@ const props = defineProps<{
 
 const userStore = useUserStore()
 const avatar = '/images/user.jpg'
+const router = useRouter()
+
+const parsePrescription = (content: string) => {
+  try {
+    return JSON.parse(content)
+  } catch {
+    return { prescription_no: '', summary: content }
+  }
+}
+
+const goPrescriptionDetail = (id: string | number) => {
+  // 跳转到开药订单页或处方详情页
+  // 这里可以根据实际路由调整，假设有一个处方详情页
+  router.push(`/user/medicine-order?prescription_id=${id}`)
+}
+
+const buyPrescription = (id: string | number) => {
+  // 跳转到确认支付页 (药品订单页)
+  router.push(`/drugorder?prescription_id=${id}`)
+}
+
+const previewImage = (url: string) => {
+  showImagePreview([url])
+}
 
 const formatTime = (time: string) => {
   if (!time) return ''
@@ -137,6 +204,39 @@ defineExpose({
       background-color: #16c2a3;
       color: white;
     }
+  }
+}
+
+// 处方卡片样式
+.prescription-card {
+  background-color: #fff;
+  border-radius: 8px;
+  width: 240px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  .card-head {
+    background-color: #eaf8f6;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .title { color: #16c2a3; font-weight: bold; font-size: 14px; }
+    .no { color: #999; font-size: 10px; }
+  }
+  .card-body {
+    padding: 12px;
+    .summary { font-size: 14px; color: #333; margin: 0 0 12px; line-height: 1.4; }
+    .footer { display: flex; justify-content: flex-end; }
+  }
+}
+
+// 图片消息样式
+.image-msg {
+  margin-top: 5px;
+  :deep(.van-image) {
+    max-width: 150px;
+    max-height: 200px;
+    display: block;
   }
 }
 

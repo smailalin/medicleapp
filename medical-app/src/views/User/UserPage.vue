@@ -94,6 +94,7 @@ const tools = [
   { label: '家庭档案', path: '/user/patient' },
   { label: '地址管理', path: '/user/address' },
   { label: '官方客服', path: '/user/customer-service' },
+  { label: '医生认证', path: '/user/doctor-auth' },
   { label: '设置', path: '/' },
 ]
 

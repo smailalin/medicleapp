@@ -27,8 +27,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { showNotify } from 'vant'
+import { ref, computed, watch, onMounted } from 'vue'
+import { showNotify, showLoadingToast, closeToast } from 'vant'
 import { useDepartmentStore } from '@/stores'
 import { useRouter } from 'vue-router'
 const router = useRouter()
@@ -47,7 +47,7 @@ const subDepartmentList = ref()
 function changecategory(id: string, name: string) {
   // 保存当前选中的主科室名称
   selectedDepartment.value = name
-  // 每次点击根据id去比对子科室的id
+  // 每次点击根据 id 去比对子科室的 id
   subDepartmentList.value = departmentStore.subDepartmentList.filter((item) => {
     return item.department_id == id
   })
@@ -70,13 +70,38 @@ const goNext = () => {
   // 2，跳转到病情描述页面
   router.push('/consult/illness')
 }
-// 组件挂载后默认将选中科室设置为列表中的第一个科室名称
-onMounted(async () => {
-  const first = departmentList.value[0]
-  if (first) {
-    changecategory(first.id, first.name)
+// 加载科室数据
+const loadDepartmentData = async () => {
+  showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
+  try {
+    await Promise.all([
+      departmentStore.getDepartmentList(),
+      departmentStore.getsubDepartmentList()
+    ])
+    closeToast()
+  } catch (error) {
+    console.error('加载科室数据失败:', error)
+    closeToast()
+    showNotify({ type: 'danger', message: '加载科室数据失败' })
   }
+}
+
+// 组件挂载时加载数据
+onMounted(() => {
+  loadDepartmentData()
 })
+
+// 组件挂载后默认将选中科室设置为列表中的第一个科室名称
+watch(
+  departmentList,
+  (newList) => {
+    if (newList && newList.length > 0 && !selectedDepartment.value) {
+      const first = newList[0]
+      changecategory(first.id, first.name)
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <style scoped lang="less">

@@ -9,6 +9,9 @@ const TICKET_STATUS = Object.freeze({
   CLOSED: '已关闭',
 });
 
+// 导出常量供其他控制器使用
+exports.TICKET_STATUS = TICKET_STATUS;
+
 const MESSAGE_CACHE_SIZE = 20;
 const MESSAGE_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
@@ -81,6 +84,108 @@ const getTicketAccess = async (ticketId, adminId) => {
 };
 
 /**
+ * 申请人工客服
+ */
+exports.applyForHumanService = async (req, res) => {
+  const { user_id } = req.auth;
+  const { title = '人工客服申请', content = '用户申请转人工服务' } = req.body;
+
+  try {
+    // 检查是否有未结束的工单
+    const checkSql = 'SELECT id FROM customer_service_tickets WHERE user_id = ? AND status IN (?, ?)';
+    const [existing] = await pool.query(checkSql, [user_id, TICKET_STATUS.PENDING, TICKET_STATUS.PROCESSING]);
+    
+    if (existing.length > 0) {
+      return res.send({ code: 200, message: '您已有正在处理中的客服申请', data: { ticketId: existing[0].id } });
+    }
+
+    // 创建新工单
+    const insertSql = 'INSERT INTO customer_service_tickets (user_id, title, content, type, status) VALUES (?, ?, ?, "人工客服", ?)';
+    const [result] = await pool.query(insertSql, [user_id, title, content, TICKET_STATUS.PENDING]);
+    const ticketId = result.insertId;
+
+    // 通知管理端（如果有 Socket.io 全局通知逻辑可以在这里触发）
+    const io = getIO();
+    io.emit('newTicketArrived', { ticketId, user_id });
+
+    return res.send({ code: 200, message: '申请成功，请耐心等待客服接入', data: { ticketId } });
+  } catch (err) {
+    console.error('Apply for human service error:', err);
+    return res.status(500).send({ code: 500, message: '申请失败，请稍后重试' });
+  }
+};
+
+/**
+ * 用户发送消息给客服
+ */
+exports.userSendMessage = async (req, res) => {
+  const { user_id } = req.auth;
+  const { ticketId, content } = req.body;
+
+  if (!ticketId || !content) {
+    return res.status(400).send({ code: 400, message: '参数不完整' });
+  }
+
+  try {
+    const [tickets] = await pool.query(
+      'SELECT id, status FROM customer_service_tickets WHERE id = ? AND user_id = ?',
+      [ticketId, user_id]
+    );
+
+    if (tickets.length === 0) {
+      return res.status(404).send({ code: 404, message: '工单不存在' });
+    }
+
+    if (tickets[0].status !== TICKET_STATUS.PROCESSING) {
+      return res.status(400).send({ code: 400, message: '客服尚未接入或已结束会话' });
+    }
+
+    const insertSql = 'INSERT INTO ticket_messages (ticket_id, sender_id, sender_type, content) VALUES (?, ?, "USER", ?)';
+    await pool.query(insertSql, [ticketId, user_id, content]);
+
+    await refreshRecentMessagesCacheFromDB(ticketId);
+
+    const io = getIO();
+    io.to(`ticket_${ticketId}`).emit('receiveTicketMessage', {
+      ticketId,
+      sender_id: user_id,
+      sender_type: 'USER',
+      content,
+      created_at: new Date(),
+    });
+
+    return res.send({ code: 200, message: '发送成功' });
+  } catch (err) {
+    console.error('User send message error:', err);
+    return res.status(500).send({ code: 500, message: '发送失败' });
+  }
+};
+
+/**
+ * 获取用户的活跃工单状态 (待处理或处理中)
+ */
+exports.getUserActiveTicket = async (req, res) => {
+  const { user_id } = req.auth;
+  try {
+    const sql = `
+      SELECT id as ticketId, status 
+      FROM customer_service_tickets 
+      WHERE user_id = ? AND status IN (?, ?)
+      LIMIT 1
+    `;
+    const [rows] = await pool.query(sql, [user_id, TICKET_STATUS.PENDING, TICKET_STATUS.PROCESSING]);
+    
+    if (rows.length > 0) {
+      return res.send({ code: 200, data: rows[0] });
+    }
+    return res.send({ code: 200, data: null });
+  } catch (err) {
+    console.error('Get user active ticket error:', err);
+    return res.status(500).send({ code: 500, message: '获取状态失败' });
+  }
+};
+
+/**
  * 获取相关工单列表（待处理 + 当前客服负责的处理中/已解决/已关闭）
  */
 exports.getWaitingTickets = async (req, res) => {
@@ -148,6 +253,9 @@ exports.accessTicket = async (req, res) => {
       return res.status(400).send({ code: 400, message: '接入失败，可能已被接手或工单不存在' });
     }
 
+    const io = getIO();
+    io.emit('ticketAccessed', { ticketId: ticketIdNum, adminId });
+
     return res.send({ code: 200, message: '接入成功' });
   } catch (err) {
     console.error('Access Ticket Error:', err);
@@ -161,7 +269,8 @@ exports.accessTicket = async (req, res) => {
  */
 exports.getTicketMessages = async (req, res) => {
   const { ticketId, offset = 0, limit = MESSAGE_CACHE_SIZE } = req.query;
-  const adminId = req.auth.id;
+  const adminId = req.auth ? req.auth.id : null;
+  const userIdFromToken = req.auth ? req.auth.user_id : null;
 
   const ticketIdNum = Number(ticketId);
   const parsedOffset = Math.max(Number(offset) || 0, 0);
@@ -172,12 +281,29 @@ exports.getTicketMessages = async (req, res) => {
   }
 
   try {
-    const ticketAccess = await getTicketAccess(ticketIdNum, adminId);
-    if (!ticketAccess.exists) {
+    // 获取工单基本信息用于权限检查
+    const [tickets] = await pool.query(
+      'SELECT id, user_id, status, assigned_admin_id FROM customer_service_tickets WHERE id = ?',
+      [ticketIdNum]
+    );
+
+    if (tickets.length === 0) {
       return res.status(404).send({ code: 404, message: '工单不存在' });
     }
 
-    if (!ticketAccess.canAccess) {
+    const ticket = tickets[0];
+
+    // 权限检查：如果是管理员，必须是 assigned_admin_id 或者是待处理状态；如果是普通用户，必须是 user_id 匹配
+    let hasPermission = false;
+    if (adminId) {
+      // 管理员权限逻辑
+      hasPermission = ticket.status === TICKET_STATUS.PENDING || Number(ticket.assigned_admin_id) === Number(adminId);
+    } else if (userIdFromToken) {
+      // 用户端权限逻辑
+      hasPermission = ticket.user_id === userIdFromToken;
+    }
+
+    if (!hasPermission) {
       return res.status(403).send({ code: 403, message: '无权限查看该工单消息' });
     }
 
