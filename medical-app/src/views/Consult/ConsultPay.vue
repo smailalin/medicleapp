@@ -121,11 +121,13 @@ const submit = async () => {
   console.log('生成模拟订单号:', res1)
   // 模拟支付订单，在点击立即支付的时候就要调用模拟支付接口，并且要获取订单号
   const patientInfoWithoutPic = { ...(doctorStore.patientInfo || {}) }
+  const attachments = patientInfoWithoutPic.pic ? patientInfoWithoutPic.pic.map((p: any) => p.url) : []
   delete (patientInfoWithoutPic as any).pic
   const data = {
     ...doctorStore.currentUserinfo,
     ...departmentStore.selectDepartment,
     ...patientInfoWithoutPic,
+    attachments,
     orderNo: orderId.value,
   }
   // 3. 调用模拟支付接口

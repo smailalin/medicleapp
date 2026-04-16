@@ -63,7 +63,15 @@ const fetchOrderInfo = async () => {
       if ((res.data as any).session_id) {
         const session = await getChatMessages((res.data as any).session_id)
         console.log('消息返回:', session)
-        messageList.value = (session.data as any) || []
+        // 获取消息数据
+        let messages = (session.data as any) || []
+        // 对消息数据按照时间戳进行从小到大排序，解决聊天时间显示顺序错误问题
+        messages.sort((a: any, b: any) => {
+          const timeA = new Date(a.created_at || a.time).getTime()
+          const timeB = new Date(b.created_at || b.time).getTime()
+          return timeA - timeB
+        })
+        messageList.value = messages
       }
     }
   } catch (error) {

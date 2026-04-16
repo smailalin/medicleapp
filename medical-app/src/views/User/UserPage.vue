@@ -4,7 +4,7 @@
       <div class="user-avatar" @click="editUserInfo()">
         <img :src="userinfo.avatar || '/images/user.jpg'" alt="avatar" />
         <div class="user-name">
-          <div class="user-name-text">{{ userinfo.account || '用户' }}</div>
+          <div class="user-name-text">{{ userinfo.username || '用户' }}</div>
           <div class="user-signature">
             <cp-svg name="user-edit" class="responsive-icon" />
           </div>

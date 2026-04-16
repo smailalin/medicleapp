@@ -37,16 +37,20 @@ const sendText = async () => {
   }
 }
 
-const sendImage = async (file: any) => {
+const sendFile = async (file: any) => {
   if (!file || !file.file) return
 
+  const isVideo = file.file.type.startsWith('video/')
+  const fileTypeStr = isVideo ? '视频' : '图片'
+  const messageType = isVideo ? 'VIDEO' : 'IMAGE'
+
   const loading = showLoadingToast({
-    message: '正在发送图片...',
+    message: `正在发送${fileTypeStr}...`,
     forbidClick: true,
   })
 
   try {
-    // 1. 上传图片到服务器
+    // 1. 上传文件到服务器
     const uploadRes = (await uploadChatImage(file.file)) as any
     if (uploadRes.code === 200) {
       const filename = uploadRes.data.filename
@@ -56,7 +60,7 @@ const sendImage = async (file: any) => {
         session_id: props.order.session_id,
         sender_type: role.value,
         sender_id: render_id as string,
-        message_type: 'IMAGE',
+        message_type: messageType,
         content: filename, // 存储文件名，后台会处理成完整 URL 并广播
       })) as any
 
@@ -64,48 +68,11 @@ const sendImage = async (file: any) => {
         emit('send-message', sendRes.data)
       }
     } else {
-      showToast(uploadRes.message || '图片上传失败')
+      showToast(uploadRes.message || `${fileTypeStr}上传失败`)
     }
   } catch (err) {
-    console.error('发送图片失败:', err)
-    showToast('发送图片失败')
-  } finally {
-    loading.close()
-  }
-}
-
-const sendVideo = async (file: any) => {
-  if (!file || !file.file) return
-
-  const loading = showLoadingToast({
-    message: '正在发送视频...',
-    forbidClick: true,
-  })
-
-  try {
-    // 1. 上传视频到服务器 (复用图片上传接口)
-    const uploadRes = (await uploadChatImage(file.file)) as any
-    if (uploadRes.code === 200) {
-      const filename = uploadRes.data.filename
-
-      // 2. 发送消息记录
-      const sendRes = (await userSendMessage({
-        session_id: props.order.session_id,
-        sender_type: role.value,
-        sender_id: render_id as string,
-        message_type: 'VIDEO',
-        content: filename,
-      })) as any
-
-      if (sendRes.code === 200) {
-        emit('send-message', sendRes.data)
-      }
-    } else {
-      showToast(uploadRes.message || '视频上传失败')
-    }
-  } catch (err) {
-    console.error('发送视频失败:', err)
-    showToast('发送视频失败')
+    console.error(`发送${fileTypeStr}失败:`, err)
+    showToast(`发送${fileTypeStr}失败`)
   } finally {
     loading.close()
   }
@@ -127,11 +94,8 @@ const sendVideo = async (file: any) => {
           <span v-if="text.trim()" class="send-text" @click="sendText">发送</span>
         </template>
       </van-field>
-      <van-uploader :after-read="sendImage" :preview-image="false">
+      <van-uploader :after-read="sendFile" accept="image/*,video/*" :preview-image="false">
         <cp-icon name="consult-img" />
-      </van-uploader>
-      <van-uploader :after-read="sendVideo" accept="video/*" :preview-image="false">
-         <van-icon name="video-o" size="24" />
       </van-uploader>
     </div>
   </template>

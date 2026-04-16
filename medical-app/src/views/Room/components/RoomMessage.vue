@@ -24,13 +24,16 @@
 
         <van-col span="6" class="label">图片</van-col>
         <van-col span="18" class="content image-preview">
-          <span
-            v-if="getAttachments().length > 0"
-            @click="onPreviewImage(getAttachments())"
-            class="preview-link"
-          >
-            点击查看 ({{ getAttachments().length }}张)
-          </span>
+          <div class="image-list-container" v-if="getAttachments().length > 0">
+            <van-image
+              v-for="(url, index) in getAttachments()"
+              :key="index"
+              :src="url"
+              fit="cover"
+              class="preview-image-item"
+              @click="onPreviewImage(getAttachments(), index)"
+            />
+          </div>
           <span v-else class="no-image">暂无图片</span>
         </van-col>
       </van-row>
@@ -195,12 +198,24 @@ const getAge = (birthday: string) => {
 }
 
 // 预览图片
-const onPreviewImage = (pictures: string[]) => {
-  console.log('预览图片', pictures)
+const onPreviewImage = (pictures: string[], index: number = 0) => {
+  showImagePreview({
+    images: pictures,
+    startPosition: index
+  })
 }
 
-// 解析附件图片 (返回空供演示)
-const getAttachments = () => []
+// 解析附件图片
+const getAttachments = () => {
+  const att = props.order?.attachments
+  if (!att) return []
+  if (Array.isArray(att)) return att
+  try {
+    return JSON.parse(att)
+  } catch {
+    return []
+  }
+}
 
 // 暴露方法保持接口一致
 defineExpose({
@@ -290,14 +305,27 @@ defineExpose({
     }
 
     .image-preview {
-      .preview-link {
-        color: #1989fa;
-        cursor: pointer;
-        text-decoration: underline;
+      width: 100%;
+      overflow: hidden;
 
-        &:active {
-          opacity: 0.7;
+      .image-list-container {
+        display: flex;
+        overflow-x: auto;
+        gap: 8px;
+        width: 100%;
+        /* 隐藏滚动条但保持滚动功能 */
+        &::-webkit-scrollbar {
+          display: none;
         }
+        scrollbar-width: none; /* Firefox */
+      }
+
+      .preview-image-item {
+        width: calc((100% - 16px) / 3);
+        height: 80px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        overflow: hidden;
       }
 
       .no-image {

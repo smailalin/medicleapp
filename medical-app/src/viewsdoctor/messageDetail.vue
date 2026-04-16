@@ -44,13 +44,16 @@
 
           <van-col span="6" class="label">图片</van-col>
           <van-col span="18" class="content image-preview">
-            <span
-              v-if="getAttachments().length > 0"
-              @click="onPreviewImage(getAttachments())"
-              class="preview-link"
-            >
-              点击查看 ({{ getAttachments().length }}张)
-            </span>
+            <div class="image-list-container" v-if="getAttachments().length > 0">
+              <van-image
+                v-for="(url, index) in getAttachments()"
+                :key="index"
+                :src="url"
+                fit="cover"
+                class="preview-image-item"
+                @click="onPreviewImage(getAttachments(), index)"
+              />
+            </div>
             <span v-else class="no-image">暂无图片</span>
           </van-col>
         </van-row>
@@ -58,8 +61,8 @@
 
       <div class="msg-list" ref="msgListRef">
         <template v-for="msg in messages" :key="msg.message_id || msg.id">
-          <!-- 我方消息 (医生) -->
-          <div class="msg msg-to" v-if="msg.sender_type === 'DOCTOR' || msg.from === 'me'">
+          <!-- 我方消息 (医生)，通过判断 sender_id 是否等于当前登录用户的 user_id 来区分，解决双方消息都在同一侧的问题 -->
+          <div class="msg msg-to" v-if="msg.sender_id === userStore.userInfo?.user_id">
             <div class="content">
               <div class="time">{{ formatTime(msg.created_at || msg.time) }}</div>
 
@@ -83,6 +86,11 @@
                 />
               </div>
 
+              <!-- 视频消息 -->
+              <div v-else-if="msg.message_type === 'VIDEO' || msg.type === 'video'" class="image-msg">
+                <video :src="msg.content" controls style="max-width: 150px; max-height: 200px; border-radius: 8px; display: block;"></video>
+              </div>
+
               <!-- 文字消息 -->
               <div v-else class="pao">{{ msg.content }}</div>
             </div>
@@ -102,6 +110,11 @@
                   radius="8"
                   @click="previewImage(msg.content)"
                 />
+              </div>
+
+              <!-- 视频消息 -->
+              <div v-else-if="msg.message_type === 'VIDEO' || msg.type === 'video'" class="image-msg">
+                <video :src="msg.content" controls style="max-width: 150px; max-height: 200px; border-radius: 8px; display: block;"></video>
               </div>
 
               <!-- 文字消息 -->
@@ -128,7 +141,7 @@
           <span v-if="inputText.trim()" class="send-text" @click="sendText">发送</span>
         </template>
       </van-field>
-      <van-uploader :after-read="sendImage" :preview-image="false">
+      <van-uploader :after-read="sendFile" accept="image/*,video/*" :preview-image="false">
         <cp-icon name="consult-img" />
       </van-uploader>
       <div class="prescription-btn" @click="showPrescriptionPopup = true">
@@ -381,16 +394,22 @@ watch(
 
 // 获取附件
 const getAttachments = () => {
-  if (!consultationInfo.value?.attachments) return []
+  const att = consultationInfo.value?.attachments
+  if (!att) return []
+  if (Array.isArray(att)) return att
   try {
-    return JSON.parse(consultationInfo.value.attachments)
+    return JSON.parse(att)
   } catch {
     return []
   }
 }
 
-const onPreviewImage = (pictures: string[]) => {
-  showImagePreview(pictures)
+// 预览问诊图片，支持初始位置
+const onPreviewImage = (pictures: string[], index: number = 0) => {
+  showImagePreview({
+    images: pictures,
+    startPosition: index
+  })
 }
 
 const previewImage = (url: string) => {
@@ -405,16 +424,20 @@ const parsePrescription = (content: string) => {
   }
 }
 
-const sendImage = async (file: any) => {
+const sendFile = async (file: any) => {
   if (!file || !file.file) return
 
+  const isVideo = file.file.type.startsWith('video/')
+  const fileTypeStr = isVideo ? '视频' : '图片'
+  const messageType = isVideo ? 'VIDEO' : 'IMAGE'
+
   const loading = showLoadingToast({
-    message: '正在发送图片...',
+    message: `正在发送${fileTypeStr}...`,
     forbidClick: true,
   })
 
   try {
-    // 1. 上传图片
+    // 1. 上传文件
     const uploadRes = (await uploadChatImage(file.file)) as any
     if (uploadRes.code === 200) {
       const filename = uploadRes.data.filename
@@ -425,51 +448,11 @@ const sendImage = async (file: any) => {
         sender_type: 'DOCTOR',
         sender_id: userStore.userInfo?.user_id as string,
         content: filename,
-        message_type: 'IMAGE',
+        message_type: messageType,
       })) as any
 
       if (res.code === 200) {
-        console.log('图片发送成功')
-        // 立即推送到本地列表，实现即时显示
-        const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (res.data.message_id || res.data.id))
-        if (!isDuplicate) {
-          messages.value.push(res.data)
-        }
-      }
-    }
-  } catch (err) {
-    console.error('医生发送图片失败:', err)
-    showToast('发送失败')
-  } finally {
-    loading.close()
-  }
-}
-
-const sendVideo = async (file: any) => {
-  if (!file || !file.file) return
-
-  const loading = showLoadingToast({
-    message: '正在发送视频...',
-    forbidClick: true,
-  })
-
-  try {
-    // 1. 上传视频
-    const uploadRes = (await uploadChatImage(file.file)) as any
-    if (uploadRes.code === 200) {
-      const filename = uploadRes.data.filename
-
-      // 2. 后台存储并由后台进行广播
-      const res = (await sendMessage({
-        session_id: currentOrder.value.session_id,
-        sender_type: 'DOCTOR',
-        sender_id: userStore.userInfo?.user_id as string,
-        content: filename,
-        message_type: 'VIDEO',
-      })) as any
-
-      if (res.code === 200) {
-        console.log('视频发送成功')
+        console.log(`${fileTypeStr}发送成功`)
         // 立即推送到本地列表，实现即时显示
         const isDuplicate = messages.value.some(m => (m.message_id || m.id) === (res.data.message_id || res.data.id))
         if (!isDuplicate) {
@@ -477,10 +460,10 @@ const sendVideo = async (file: any) => {
         }
       }
     } else {
-      showToast(uploadRes.message || '视频上传失败')
+      showToast(uploadRes.message || `${fileTypeStr}上传失败`)
     }
   } catch (err) {
-    console.error('医生发送视频失败:', err)
+    console.error(`医生发送${fileTypeStr}失败:`, err)
     showToast('发送失败')
   } finally {
     loading.close()
@@ -534,7 +517,15 @@ onMounted(async () => {
 
   const res2 = (await getChatMessages(currentOrder.value.session_id)) as any
   if (res2.code === 200) {
-    messages.value = res2.data
+    // 获取历史消息数据
+    let msgs = res2.data || []
+    // 按照时间先后顺序对消息进行排序
+    msgs.sort((a: any, b: any) => {
+      const timeA = new Date(a.created_at || a.time).getTime()
+      const timeB = new Date(b.created_at || b.time).getTime()
+      return timeA - timeB
+    })
+    messages.value = msgs
   }
 
   // 3. Socket 监听
@@ -640,6 +631,35 @@ onUnmounted(() => {
         .content {
           font-size: 13px;
           padding: 4px 0;
+        }
+
+        .image-preview {
+          width: 100%;
+          overflow: hidden;
+
+          .image-list-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 8px;
+            width: 100%;
+            /* 隐藏滚动条但保持滚动功能 */
+            &::-webkit-scrollbar {
+              display: none;
+            }
+            scrollbar-width: none; /* Firefox */
+          }
+
+          .preview-image-item {
+            width: calc((100% - 16px) / 3);
+            height: 80px;
+            flex-shrink: 0;
+            border-radius: 4px;
+            overflow: hidden;
+          }
+
+          .no-image {
+            color: #999;
+          }
         }
       }
     }

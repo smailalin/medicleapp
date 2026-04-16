@@ -18,6 +18,7 @@ exports.createPayOrder = async (req, res) => {
     department,
     subdepartment,
     price: bodyPrice,
+    attachments,
   } = req.body
 
   if (!real_name || !gender || !illness) {
@@ -43,8 +44,8 @@ exports.createPayOrder = async (req, res) => {
 
     const insertInfoSql = `
       INSERT INTO consultation_info
-        (user_id, order_no, real_name, gender, birthday, age, id_card_hash, illness, illnessFlag, illnessTime, department, subdepartment)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (user_id, order_no, real_name, gender, birthday, age, id_card_hash, illness, illnessFlag, illnessTime, department, subdepartment, attachments)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
 
     const [infoResult] = await connection.query(insertInfoSql, [
@@ -60,6 +61,7 @@ exports.createPayOrder = async (req, res) => {
       illnessTime,
       department,
       subdepartment,
+      JSON.stringify(attachments || []),
     ])
 
     const consultationInfoId = infoResult.insertId
