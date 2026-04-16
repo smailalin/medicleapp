@@ -41,6 +41,9 @@ app.use('/users', userRouter);
 const articleRouter = require('./routes/article');
 app.use('/article', articleRouter);
 
+const homeRouter = require('./routes/home');
+app.use('/home', homeRouter);
+
 const consultationRouter = require('./routes/consultation');
 app.use('/consultation', consultationRouter);
 

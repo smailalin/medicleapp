@@ -13,6 +13,8 @@ export type ArticleItem = {
   username: string
   view_count: number
   is_followed: boolean
+  hospital_name?: string
+  doctor_title?: string
 }
 
 export type ArticleResponse = {

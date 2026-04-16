@@ -19,6 +19,7 @@ const authMiddleware = jwt({
     /^\/+article\/getcategories$/,
     /^\/+article\/getarticlesByCategory$/,
     /^\/+article\/searcharticles$/,
+    /^\/+home\/+homeData\/articles\/page$/,
     /^\/+doctor\/getrecommenddoctor$/,
     /^\/+pay\/alipay\/notify$/,
     /^\/+admin\/login$/,

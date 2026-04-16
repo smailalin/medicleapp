@@ -633,36 +633,52 @@ exports.getfollowdoctorarticle = async (req, res) => {
 
   try {
     const articleSql = `
-      SELECT a.*, u.username, u.avatar, u.title as doctor_title, u.hospital_name
+      SELECT
+        a.id,
+        a.user_id AS author_user_id,
+        a.title,
+        a.content,
+        a.keyword,
+        a.type_id,
+        a.view_count,
+        a.like_count,
+        a.commont_count,
+        DATE_FORMAT(a.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
+        DATE_FORMAT(a.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
+        u.username,
+        u.avatar,
+        u.title AS doctor_title,
+        u.hospital_name,
+        GROUP_CONCAT(ai.url ORDER BY ai.id DESC SEPARATOR '|||') AS image_urls
       FROM articles a
       JOIN user_follow uf ON a.user_id = uf.followed_id
       JOIN users u ON a.user_id = u.user_id
+      LEFT JOIN articles_image ai ON a.id = ai.article_id
       WHERE uf.follower_id = ?
+      GROUP BY a.id
       ORDER BY a.created_at DESC
       LIMIT ? OFFSET ?
     `;
 
     const [articles] = await pool.query(articleSql, [user_id, pageSize, offset]);
 
-    const list = await Promise.all(
-      articles.map(async (item) => {
-        if (item.avatar) {
-          item.avatar = joinImgPath(item.avatar);
-        }
-
-        const imgSql = 'SELECT url FROM articles_image WHERE article_id = ?';
-        const [images] = await pool.query(imgSql, [item.id]);
-        item.image_urls = images.map((img) => joinImgPath(img.url));
-        item.is_followed = true;
-
-        return item;
-      }),
-    );
+    articles.forEach((item) => {
+      if (item.avatar) {
+        item.avatar = joinImgPath(item.avatar);
+      }
+      if (item.image_urls) {
+        const urls = item.image_urls.split('|||').filter((url) => url);
+        item.image_urls = urls.map((url) => joinImgPath(url.trim()));
+      } else {
+        item.image_urls = [];
+      }
+      item.is_followed = true;
+    });
 
     res.send({
       code: 200,
       message: 'Get followed doctor articles success',
-      data: list,
+      data: articles,
     });
   } catch (err) {
     console.log(err);

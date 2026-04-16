@@ -14,7 +14,7 @@
             <van-image round width="48" height="48" :src="item.avatar" class="avatar" />
             <div class="author-detail">
               <div class="name">{{ item.username }}</div>
-              <div class="hospital-info">积水潭医院 皮肤科 主任医师</div>
+              <div class="hospital-info">{{ formatHospitalInfo(item) }}</div>
             </div>
           </div>
           <van-button
@@ -82,17 +82,35 @@ import { useRouter } from 'vue-router'
 import { useArticleStore, useUserStore } from '@/stores'
 import { followDoctor } from '@/api/doctor'
 import { showToast } from 'vant'
+import type { ArticleItem as ArticleItemType } from '@/types/article'
+
+const props = defineProps<{
+  list?: ArticleItemType[]
+  externalLoading?: boolean
+  externalFinished?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'load'): void
+}>()
 
 const router = useRouter()
 const articleStore = useArticleStore()
 const userStore = useUserStore()
-// 文章列表数据
-const articleList = computed(() => articleStore.articleList)
+
+// 文章列表数据：优先使用外部传入，否则使用 store
+const articleList = computed(() => props.list || articleStore.articleList)
+
+// 格式化医院职称信息
+const formatHospitalInfo = (item: ArticleItemType) => {
+  const parts = [item.hospital_name, item.doctor_title].filter(Boolean)
+  return parts.length > 0 ? parts.join(' ') : '健康达人'
+}
 
 // 关注操作的 loading 状态
 const followLoading = ref('')
 
-const toggleFollow = async (item: any) => {
+const toggleFollow = async (item: ArticleItemType) => {
   if (!userStore.userInfo?.token) {
     showToast('请先登录')
     return router.push('/login')
@@ -104,7 +122,8 @@ const toggleFollow = async (item: any) => {
     if (res.code === 200) {
       showToast(res.message)
       // 同步当前列表中所有该作者的文章状态
-      articleStore.articleList.forEach((article) => {
+      const targetList = props.list || articleStore.articleList
+      targetList.forEach((article) => {
         if (article.author_user_id === item.author_user_id) {
           article.is_followed = res.data.isFollowing
         }
@@ -117,13 +136,17 @@ const toggleFollow = async (item: any) => {
   }
 }
 
-// 使用可写的 computed 属性，解决 v-model 修改 store 状态的警告
-const loading = computed(() => articleStore.loading)
-const finished = computed(() => articleStore.finished)
+// loading 和 finished：外部传入时用外部的，否则用 store 的
+const loading = computed(() => props.externalLoading ?? articleStore.loading)
+const finished = computed(() => props.externalFinished ?? articleStore.finished)
 
 const onLoad = async () => {
-  console.log('1')
-  articleStore.loadMore()
+  if (props.list) {
+    // 外部数据模式，触发 load 事件让父组件处理
+    emit('load')
+  } else {
+    articleStore.loadMore()
+  }
 }
 
 const goDetail = (id: number) => {
