@@ -10,8 +10,6 @@
       </p>
     </div>
     <van-cell-group>
-      <van-cell title="优惠券" :value="`-¥0`" />
-      <van-cell title="积分抵扣" :value="`-¥0`" />
       <van-cell title="实付款" :value="`¥${price}`" class="pay-price" />
     </van-cell-group>
     <div class="pay-space"></div>
