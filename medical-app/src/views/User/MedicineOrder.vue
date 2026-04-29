@@ -95,6 +95,7 @@ const getStatusText = (status: string | number) => {
     '2': '待收货',
     '3': '已完成',
     '-1': '已取消',
+    '-2': '取消申请中',
   }
   return map[String(status)] || '未知'
 }

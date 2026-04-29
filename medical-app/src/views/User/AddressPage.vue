@@ -1,5 +1,5 @@
 <template>
-  <cp-nav-bar title="地址管理"></cp-nav-bar>
+  <cp-nav-bar htitle="地址管理"></cp-nav-bar>
 
   <div class="list" v-if="addressList.length !== 0">
     <div

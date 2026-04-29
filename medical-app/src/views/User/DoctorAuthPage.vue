@@ -1,6 +1,6 @@
 <template>
   <div class="doctor-auth-page">
-    <cp-nav-bar title="医生认证" />
+    <cp-nav-bar htitle="医生认证" />
 
     <div v-if="loading" class="loading-container">
       <van-loading type="spinner" />
@@ -17,7 +17,7 @@
     </div>
 
     <div v-else-if="authInfo && authInfo.status === 1" class="status-container">
-      <van-empty image="success" description="认证成功！您已成为医生" />
+      <van-empty :image="doctorAvatar" description="认证成功！您已成为医生" />
       <van-button type="primary" block @click="$router.push('/user')">返回个人中心</van-button>
     </div>
 
@@ -82,6 +82,7 @@
 import { ref, onMounted } from 'vue';
 import { showToast, showNotify } from 'vant';
 import { submitDoctorAuth, getDoctorAuthStatus } from '@/api/user/doctor-auth';
+import doctorAvatar from '@/assets/avatar-doctor.svg';
 
 const loading = ref(true);
 const submitting = ref(false);

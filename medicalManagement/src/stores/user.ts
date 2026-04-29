@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { AuthResult, LoginParams } from '@/api'
-import { loginApi } from '@/api'
+import { loginApi, verifyTokenApi } from '@/api'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
@@ -21,8 +21,6 @@ export const useUserStore = defineStore('user', () => {
 
   const login = async (loginForm: LoginParams) => {
     const res = await loginApi(loginForm)
-    // 根据后端返回的数据结构调整
-    // 后端返回的是 { token, userInfo: { ... } }
     if (res && (res as any).token) {
       const data = res as any
       setToken(data.token)
@@ -38,6 +36,31 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('userInfo')
   }
 
+  /**
+   * 校验 token 是否仍然有效，无效则清除登录状态
+   * @returns true=有效 false=无效/过期
+   */
+  const checkAuth = async (): Promise<boolean> => {
+    if (!token.value) {
+      return false
+    }
+    try {
+      const res = await verifyTokenApi()
+      if (res && (res as any).userInfo) {
+        // token 有效，更新用户信息
+        setUserInfo((res as any).userInfo)
+        return true
+      }
+      // 接口返回但无 userInfo，视为无效
+      logout()
+      return false
+    } catch {
+      // 请求失败（401 等），清除登录状态
+      logout()
+      return false
+    }
+  }
+
   return {
     token,
     userInfo,
@@ -46,5 +69,6 @@ export const useUserStore = defineStore('user', () => {
     setUserInfo,
     login,
     logout,
+    checkAuth,
   }
 })

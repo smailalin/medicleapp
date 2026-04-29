@@ -261,8 +261,8 @@ const createPayment = async () => {
       showSuccessToast('支付成功')
       setTimeout(() => {
         router.replace({
-          path: '/pay/success',
-          query: { orderId: orderNo.value, amount: totalPrice.value.toString() },
+          path: '/user/medicine-order',
+          query: { status: '1' },
         })
       }, 1000)
     } else {

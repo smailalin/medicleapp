@@ -6,28 +6,42 @@
     </el-card>
 
     <el-row :gutter="16" v-loading="summaryLoading">
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <div class="metric-title">待发货订单</div>
-          <div class="metric-value warning">{{ summary.pendingCount }}</div>
-          <div class="metric-desc">已支付待发货</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card shadow="hover" class="metric-card">
-          <div class="metric-title">已发货订单</div>
-          <div class="metric-value success">{{ summary.shippedCount }}</div>
-          <div class="metric-desc">已发货配送中</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
+      <el-col :span="4">
         <el-card shadow="hover" class="metric-card">
           <div class="metric-title">待支付订单</div>
           <div class="metric-value">{{ summary.unpaidCount }}</div>
           <div class="metric-desc">等待用户支付</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="4">
+        <el-card shadow="hover" class="metric-card">
+          <div class="metric-title">已支付订单</div>
+          <div class="metric-value warning">{{ summary.paidCount }}</div>
+          <div class="metric-desc">待发货</div>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" class="metric-card">
+          <div class="metric-title">已发货订单</div>
+          <div class="metric-value success">{{ summary.shippedCount }}</div>
+          <div class="metric-desc">待配送</div>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" class="metric-card">
+          <div class="metric-title">配送中订单</div>
+          <div class="metric-value" style="color: #165dff">{{ summary.deliveringCount }}</div>
+          <div class="metric-desc">配送中</div>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
+        <el-card shadow="hover" class="metric-card">
+          <div class="metric-title">已完成订单</div>
+          <div class="metric-value">{{ summary.completedCount }}</div>
+          <div class="metric-desc">已完成</div>
+        </el-card>
+      </el-col>
+      <el-col :span="4">
         <el-card shadow="hover" class="metric-card">
           <div class="metric-title">总订单数</div>
           <div class="metric-value">{{ summary.totalCount }}</div>
@@ -43,8 +57,11 @@
           <div class="panel-actions">
             <el-select v-model="queryParams.status" placeholder="订单状态" clearable style="width: 140px">
               <el-option label="待支付" value="0" />
-              <el-option label="待发货" value="1" />
+              <el-option label="已支付" value="1" />
               <el-option label="已发货" value="2" />
+              <el-option label="配送中" value="3" />
+              <el-option label="已完成" value="4" />
+              <el-option label="已取消" value="-1" />
             </el-select>
             <el-button type="primary" @click="handleSearch">查询</el-button>
             <el-button @click="resetFilter">重置</el-button>
@@ -86,7 +103,7 @@
             <el-button 
               link 
               type="success" 
-              v-if="row.status === '1'" 
+              v-if="row.status == '1'" 
               @click="openShipDialog(row)"
             >
               发货
@@ -172,7 +189,7 @@
         <el-table-column prop="drug_code" label="药品编码" width="120" />
         <el-table-column label="药品名称" min-width="150">
           <template #default="{ row }">
-            <div>{{ row.description || row.drug_code }}</div>
+            <div>{{ row.name || row.description || row.drug_code }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="specification" label="规格" width="120" />
@@ -228,9 +245,11 @@ const loading = ref(false)
 const shipLoading = ref(false)
 
 const summary = reactive({
-  pendingCount: 0,
-  shippedCount: 0,
   unpaidCount: 0,
+  paidCount: 0,
+  shippedCount: 0,
+  deliveringCount: 0,
+  completedCount: 0,
   totalCount: 0
 })
 
@@ -274,8 +293,11 @@ const formatDateTime = (dateStr: string | null | undefined) => {
 const getStatusText = (status: string | undefined) => {
   const statusMap: Record<string, string> = {
     '0': '待支付',
-    '1': '待发货',
-    '2': '已发货'
+    '1': '已支付',
+    '2': '已发货',
+    '3': '配送中',
+    '4': '已完成',
+    '-1': '已取消'
   }
   return statusMap[status || ''] || '未知'
 }
@@ -283,8 +305,11 @@ const getStatusText = (status: string | undefined) => {
 const getStatusTagType = (status: string | undefined) => {
   const typeMap: Record<string, string> = {
     '0': 'info',
-    '1': 'warning',
-    '2': 'success'
+    '1': 'primary',
+    '2': 'success',
+    '3': 'warning',
+    '4': 'success',
+    '-1': 'danger'
   }
   return typeMap[status || ''] || 'info'
 }
@@ -292,16 +317,20 @@ const getStatusTagType = (status: string | undefined) => {
 const fetchSummary = async () => {
   summaryLoading.value = true
   try {
-    const [pendingRes, shippedRes, unpaidRes, totalRes] = await Promise.all([
+    const [unpaidRes, paidRes, shippedRes, deliveringRes, completedRes, totalRes] = await Promise.all([
+      request.get('/drugorder/list', { params: { status: '0', pageSize: 1 } }),
       request.get('/drugorder/list', { params: { status: '1', pageSize: 1 } }),
       request.get('/drugorder/list', { params: { status: '2', pageSize: 1 } }),
-      request.get('/drugorder/list', { params: { status: '0', pageSize: 1 } }),
+      request.get('/drugorder/list', { params: { status: '3', pageSize: 1 } }),
+      request.get('/drugorder/list', { params: { status: '4', pageSize: 1 } }),
       request.get('/drugorder/list', { params: { pageSize: 1 } })
     ])
     
-    summary.pendingCount = (pendingRes as any)?.total || 0
-    summary.shippedCount = (shippedRes as any)?.total || 0
     summary.unpaidCount = (unpaidRes as any)?.total || 0
+    summary.paidCount = (paidRes as any)?.total || 0
+    summary.shippedCount = (shippedRes as any)?.total || 0
+    summary.deliveringCount = (deliveringRes as any)?.total || 0
+    summary.completedCount = (completedRes as any)?.total || 0
     summary.totalCount = (totalRes as any)?.total || 0
   } catch (error) {
     console.error('获取统计数据失败:', error)

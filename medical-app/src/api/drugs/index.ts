@@ -51,3 +51,12 @@ export function cancelOrder(data: { orderNo: string; orderType: string }) {
     data,
   })
 }
+
+// 申请退款
+export function applyRefund(data: { orderNo: string; refundType: string; reason?: string }) {
+  return request({
+    url: '/drugorder/applyRefund',
+    method: 'post',
+    data,
+  })
+}

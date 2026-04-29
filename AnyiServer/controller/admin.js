@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const pool = require('../config/database');
-const { sign } = require('../utils/jwt');
+const { sign, verify } = require('../utils/jwt');
 
 /**
  * 管理员注册
@@ -81,5 +81,47 @@ exports.login = async (req, res) => {
   } catch (err) {
     console.error('Admin Login Error:', err);
     return res.status(500).send({ code: 500, message: '系统错误，登录失败' });
+  }
+};
+
+/**
+ * 验证管理员 Token 有效性
+ */
+exports.verifyToken = async (req, res) => {
+  try {
+    // express-jwt 验证通过后，payload 挂载在 req.auth 上
+    const { id, username, role } = req.auth;
+
+    if (role !== 'admin') {
+      return res.status(403).send({ code: 403, message: '非管理员身份' });
+    }
+
+    // 查询管理员是否仍然有效
+    const [results] = await pool.query('SELECT id, username, real_name, avatar, status FROM admin_users WHERE id = ?', [id]);
+    if (results.length === 0) {
+      return res.status(401).send({ code: 401, message: '用户不存在' });
+    }
+
+    const admin = results[0];
+    if (admin.status === 0) {
+      return res.status(403).send({ code: 403, message: '账号已被禁用' });
+    }
+
+    return res.send({
+      code: 200,
+      message: 'Token 有效',
+      data: {
+        userInfo: {
+          id: admin.id,
+          username: admin.username,
+          real_name: admin.real_name,
+          avatar: admin.avatar ? `http://${process.env.DB_HOST}:${process.env.PORT}/uploads/${admin.avatar}` : null,
+          role: 'admin'
+        }
+      }
+    });
+  } catch (err) {
+    console.error('Admin Verify Token Error:', err);
+    return res.status(500).send({ code: 500, message: '系统错误，验证失败' });
   }
 };

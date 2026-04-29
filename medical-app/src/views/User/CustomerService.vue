@@ -1,6 +1,6 @@
 <template>
   <div class="customer-service">
-    <cp-nav-bar title="人工客服" />
+    <cp-nav-bar htitle="人工客服" />
 
     <div class="chat-container" ref="chatContainerRef">
       <div class="msg-list">
@@ -24,12 +24,7 @@
           </van-notice-bar>
         </div>
 
-        <div v-if="currentTicket && currentTicket.content" class="msg-item service">
-          <van-image round width="40" height="40" src="/images/service-avatar.png" />
-          <div class="content">
-            {{ currentTicket.content || '您好！我是您的专属健康客服，请问有什么可以帮您的？' }}
-          </div>
-        </div>
+
 
         <div 
           v-for="msg in messages" 
@@ -42,7 +37,7 @@
             round 
             width="40" 
             height="40" 
-            src="/images/service-avatar.png" 
+            :src="kefuAvatar" 
           />
           <div class="content">
             {{ msg.content }}
@@ -125,6 +120,7 @@ import {
   type TicketMessage
 } from '@/api/customerService'
 import { connect, on, off, emit } from '@/utils/socket'
+import kefuAvatar from '@/assets/kefu.png'
 
 const userStore = useUserStore()
 const inputText = ref('')
@@ -167,6 +163,18 @@ const checkCurrentTicket = async () => {
     if (data) {
       currentTicket.value = data as Ticket
       await fetchMessages()
+      // 如果工单已接入但无客服消息，显示欢迎语
+      if (currentTicket.value.status === '处理中' && !messages.value.some(m => m.sender_type !== 'USER')) {
+        const welcomeMsg: TicketMessage = {
+          id: `welcome_${Date.now()}`,
+          ticket_id: currentTicket.value.id,
+          sender_id: 0,
+          sender_type: 'SERVICE',
+          content: '你好，请问有什么可以帮您的？',
+          created_at: new Date().toISOString()
+        }
+        messages.value.push(welcomeMsg)
+      }
       joinTicketRoom()
     }
   } catch (err) {
@@ -230,6 +238,17 @@ const joinTicketRoom = () => {
   on('ticketAccessed', (data: any) => {
     if (data.ticketId === currentTicket.value?.id && currentTicket.value) {
       currentTicket.value.status = '处理中'
+      // 插入客服欢迎消息
+      const welcomeMsg: TicketMessage = {
+        id: `welcome_${Date.now()}`,
+        ticket_id: currentTicket.value.id,
+        sender_id: 0,
+        sender_type: 'SERVICE',
+        content: '你好，请问有什么可以帮您的？',
+        created_at: new Date().toISOString()
+      }
+      messages.value.push(welcomeMsg)
+      scrollToBottom()
       showToast('客服已接入，您可以开始咨询')
     }
   })

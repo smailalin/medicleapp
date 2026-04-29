@@ -53,6 +53,12 @@
             </div>
           </div>
         </div>
+        <div class="refund-area" v-if="canRefund">
+          <van-button type="primary" round size="small" class="refund-btn" @click="showRefundSheet = true">
+            申请退款
+          </van-button>
+          <div class="refund-tip">订单支付后如需退款，请选择退款类型并提交申请</div>
+        </div>
       </div>
     </template>
 
@@ -103,25 +109,34 @@
     </div>
 
     <div class="bottom-bar" v-if="showCancelButton">
-      <van-button 
-        plain 
-        type="default" 
-        round 
+      <van-button
+        plain
+        type="default"
+        round
         class="cancel-btn"
         @click="handleCancelOrder"
       >
         申请取消订单
       </van-button>
-      <van-button 
+      <van-button
         v-if="canPay"
-        type="primary" 
-        round 
+        type="primary"
+        round
         class="pay-btn"
         @click="handlePay"
       >
         去支付
       </van-button>
     </div>
+
+    <van-action-sheet
+      v-model:show="showRefundSheet"
+      :actions="refundOptions"
+      cancel-text="取消"
+      close-on-click-action
+      @select="onSelectRefund"
+      title="选择退款类型"
+    />
   </div>
 </template>
 
@@ -130,7 +145,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showConfirmDialog, showSuccessToast } from 'vant'
 import { getorder } from '@/api/order'
-import { payDrugOrder, cancelOrder } from '@/api/drugs'
+import { payDrugOrder, cancelOrder, applyRefund } from '@/api/drugs'
 import { payOrder } from '@/api/mokepay'
 
 const route = useRoute()
@@ -199,10 +214,11 @@ const canPay = computed(() => {
 
 const showCancelButton = computed(() => {
   if (!orderDetail.value) return false
-  
+
   if (isDrug.value) {
     const status = String(orderDetail.value.status ?? '')
-    return ['0', '1', '2'].includes(status)
+    // 待付款可直接取消，已支付/配送中/已完成可申请取消审核
+    return ['0', '1', '2', '3'].includes(status)
   } else {
     const status = String(orderDetail.value.order_status ?? '')
     return ['pending_payment', 'paid'].includes(status)
@@ -211,7 +227,7 @@ const showCancelButton = computed(() => {
 
 const showCancelTip = computed(() => {
   if (!orderDetail.value) return false
-  
+
   if (isDrug.value) {
     const status = String(orderDetail.value.status ?? '')
     return ['1', '2'].includes(status)
@@ -220,6 +236,45 @@ const showCancelTip = computed(() => {
     return status === 'paid'
   }
 })
+
+const canRefund = computed(() => {
+  if (!orderDetail.value) return false
+  if (!isDrug.value) return false
+  const status = String(orderDetail.value.status ?? '')
+  return ['1', '2', '3'].includes(status)
+})
+
+const showRefundSheet = ref(false)
+const refundOptions = [
+  { name: '无需退货退款', value: 'no_return' },
+  { name: '退货退款', value: 'return_and_refund' },
+  { name: '仅退款', value: 'refund_only' }
+]
+
+const onSelectRefund = async (option: any) => {
+  showRefundSheet.value = false
+  try {
+    await showConfirmDialog({
+      title: '确认申请退款',
+      message: `退款类型：${option.name}\n提交后需后台审核，是否继续？`
+    })
+    const res: any = await applyRefund({
+      orderNo: orderDetail.value.order_no,
+      refundType: option.value
+    })
+    if (res.code === 200 || res.data?.code === 200) {
+      showSuccessToast('退款申请已提交')
+      fetchOrderDetail()
+    } else {
+      showToast(res.msg || res.message || '申请失败，请重试')
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('退款申请失败:', error)
+      showToast('申请失败，请重试')
+    }
+  }
+}
 
 const fetchOrderDetail = async () => {
   loading.value = true
@@ -550,6 +605,23 @@ onMounted(() => {
   }
 }
 
+.refund-area {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f5f5f5;
+
+  .refund-btn {
+    background: var(--cp-primary);
+    border: none;
+  }
+
+  .refund-tip {
+    font-size: 12px;
+    color: #999;
+    margin-top: 8px;
+  }
+}
+
 .bottom-bar {
   position: fixed;
   left: 0;
@@ -561,12 +633,12 @@ onMounted(() => {
   padding: 10px 16px;
   background-color: #fff;
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
-  
+
   .cancel-btn {
     flex: 1;
     margin-right: 12px;
   }
-  
+
   .pay-btn {
     flex: 1;
     margin-left: 12px;

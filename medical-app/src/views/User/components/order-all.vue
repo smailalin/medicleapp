@@ -65,7 +65,7 @@
           去支付
         </van-button>
 
-        <van-button v-if="!isDrugPendingPayment" size="small" class="btn-secondary" round>
+        <van-button v-if="!isDrugPendingPayment" size="small" class="btn-secondary" round @click="handleOrderClick">
           查看详情
         </van-button>
         <van-button v-if="!isDrugPendingPayment" size="small" round class="btn-secondary">
@@ -109,7 +109,7 @@
           去支付
         </van-button>
 
-        <van-button v-if="!isConsultPendingPayment" size="small" class="btn-secondary" round>
+        <van-button v-if="!isConsultPendingPayment" size="small" class="btn-secondary" round @click="handleOrderClick">
           查看详情
         </van-button>
         <van-button v-if="!isConsultPendingPayment" size="small" round class="btn-secondary">
@@ -219,6 +219,7 @@ const drugStatusText = computed(() => {
   if (status === '2') return '待收货'
   if (status === '3') return '已完成'
   if (status === '-1') return '已取消'
+  if (status === '-2') return '取消申请中'
   return '未知状态'
 })
 

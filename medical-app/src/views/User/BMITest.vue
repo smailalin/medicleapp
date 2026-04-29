@@ -1,12 +1,12 @@
 <template>
   <div class="bmi-test-page">
-    <cp-nav-bar title="BMI 身体健康测试" />
+    <cp-nav-bar htitle="BMI 身体健康测试" />
 
     <div class="page-body">
       <section class="hero-card">
         <p class="hero-badge">科学评估 · 轻松管理</p>
         <h2 class="hero-title">BMI 智能健康评估</h2>
-        <p class="hero-desc">输入基础信息即可得到 BMI 分级、体型参考、实用建议和历史趋势。</p>
+        <p class="hero-desc">输入基础信息即可得到 BMIh 分级、体型参考、实用建议和历史趋势。</p>
       </section>
 
       <section class="input-card">

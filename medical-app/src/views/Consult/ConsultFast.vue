@@ -1,7 +1,7 @@
 <template>
   <div class="consult-fast-page">
     <cp-nav-bar
-      title="极速问诊"
+      htitle="图文问诊"
       right-text="问诊记录"
       @click-right="$router.push('/user/consult')"
     ></cp-nav-bar>
@@ -13,16 +13,8 @@
       <router-link to="/consult/dep" class="item">
         <cp-icon class="pic" name="consult-doctor"></cp-icon>
         <div class="info" @click="selectDoctor(1)">
-          <p>三甲图文问诊</p>
-          <p>三甲主治及以上级别医生</p>
-        </div>
-        <van-icon name="arrow"></van-icon>
-      </router-link>
-      <router-link to="/consult/dep" class="item">
-        <cp-icon class="pic" name="consult-message"></cp-icon>
-        <div class="info" @click="selectDoctor(0)">
-          <p>普通图文问诊</p>
-          <p>二甲主治及以上级别医生</p>
+          <p>图文问诊</p>
+          <p>填写信息快速问诊</p>
         </div>
         <van-icon name="arrow"></van-icon>
       </router-link>

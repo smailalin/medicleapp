@@ -8,15 +8,34 @@ import {
   UserFilled,
   Avatar,
   Document,
+  SwitchButton,
 } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { ElMessageBox, ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
 const handleSelect = (path: string) => {
   if (path !== route.path) {
     router.push(path)
+  }
+}
+
+const handleLogout = async () => {
+  try {
+    await ElMessageBox.confirm('确定退出登录吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    userStore.logout()
+    ElMessage.success('已退出登录')
+    router.push('/login')
+  } catch {
+    // 取消退出
   }
 }
 </script>
@@ -105,7 +124,16 @@ const handleSelect = (path: string) => {
         <div class="header-title">Medical-Health App 管理后台</div>
         <div class="header-user">
           <el-icon><UserFilled /></el-icon>
-          <span>管理员</span>
+          <span>{{ userStore.userInfo?.username || '管理员' }}</span>
+          <el-button
+            type="danger"
+            :icon="SwitchButton"
+            circle
+            size="small"
+            @click="handleLogout"
+            style="margin-left: 12px"
+            title="退出登录"
+          />
         </div>
       </el-header>
       <el-main class="admin-main">

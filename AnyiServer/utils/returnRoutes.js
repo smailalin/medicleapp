@@ -255,6 +255,13 @@ exports.userRouter = () => {
         title: '官方客服',
       },
     },
+    {
+      path: '/order/detail',
+      name: 'orderDetail',
+      meta: {
+        title: '订单详情',
+      },
+    },
   ]
 }
 

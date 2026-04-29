@@ -1,5 +1,5 @@
 <template>
-  <cp-nav-bar :title="isChange ? '选择患者' : '家庭档案'"></cp-nav-bar>
+  <cp-nav-bar :htitle="isChange ? '选择患者' : '家庭档案'"></cp-nav-bar>
 
   <div class="patient-change" v-if="isChange">
     <h3>请选择患者信息</h3>

@@ -271,6 +271,14 @@ exports.login = async (req, res) => {
             return res.status(400).send({ code: 400, message: '密码不正确' });
         }
 
+        // 医生账号状态校验：如果被禁用，禁止登录
+        if (user.role === 1 || user.role === '1') {
+            const status = String(user.status);
+            if (status === '0') {
+                return res.status(403).send({ code: 403, message: '账号已被封禁，请联系管理员' });
+            }
+        }
+
         const token = sign({ user_id: user.user_id, account: user.account, email: user.email, loginType: clientType });
         return res.send({
             code: 200,

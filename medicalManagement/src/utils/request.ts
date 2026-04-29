@@ -13,8 +13,10 @@ interface ApiResponse<T = unknown> {
   message: string
 }
 
+const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000'
+
 const service: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL,
   timeout: Number(import.meta.env.VITE_API_TIMEOUT || 10000),
 })
 
@@ -69,6 +71,7 @@ service.interceptors.response.use(
 
     if (status === 401) {
       localStorage.removeItem('token')
+      localStorage.removeItem('userInfo')
       if (window.location.pathname !== '/login') {
         window.location.href = '/login'
       }
@@ -79,10 +82,22 @@ service.interceptors.response.use(
   },
 )
 
-export const request = <T = unknown>(config: AxiosRequestConfig): Promise<T> => {
+const request = <T = unknown>(config: AxiosRequestConfig): Promise<T> => {
   return service.request<unknown, T>(config)
 }
 
-export { service }
+// 为 request 函数绑定常用 HTTP 方法，使其同时支持 request.get() / request.post() 等调用方式
+request.get = <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> =>
+  service.get<unknown, T>(url, config)
+request.post = <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  service.post<unknown, T>(url, data, config)
+request.put = <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  service.put<unknown, T>(url, data, config)
+request.delete = <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> =>
+  service.delete<unknown, T>(url, config)
+request.patch = <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  service.patch<unknown, T>(url, data, config)
+
+export { request, service }
 
 export default request

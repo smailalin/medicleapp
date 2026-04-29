@@ -14,8 +14,13 @@ export interface RegisterParams {
 
 export interface AuthResult {
   token: string
-  userId: string | number
-  username: string
+  userInfo: {
+    id: number
+    username: string
+    real_name: string
+    avatar: string | null
+    role: string
+  }
 }
 
 export const loginApi = (data: LoginParams) => {
@@ -31,5 +36,12 @@ export const registerApi = (data: RegisterParams) => {
     url: '/admin/register',
     method: 'post',
     data,
+  })
+}
+
+export const verifyTokenApi = () => {
+  return request<AuthResult>({
+    url: '/admin/verify',
+    method: 'get',
   })
 }
